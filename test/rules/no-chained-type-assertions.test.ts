@@ -11,6 +11,7 @@ tester.run("anti-slop/no-chained-type-assertions", noChainedTypeAssertionsRule, 
     "const value = input as User;",
     "const value = (input as User);",
     "const value = ({ id: 1 } as const) as const;",
+    "const value = <const>({ id: 1 } as const);",
   ],
   invalid: [
     { name: "as chain", code: "const value = input as unknown as User;", errors: [error] },
