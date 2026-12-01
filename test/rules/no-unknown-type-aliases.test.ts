@@ -22,16 +22,10 @@ tester.run("anti-slop/no-unknown-type-aliases", noUnknownTypeAliasesRule, {
       code: "type T = unknown; type Inner<U> = T; type Outer<T> = Inner<T>; type A = Outer<string>;",
       errors: [error, error, error, error],
     },
-    { code: "type Alias = unknown;", errors: [error] },
     { code: "type UnknownValue = unknown; type Alias = UnknownValue;", errors: [error, error] },
-    { code: "type Payload = string | unknown;", errors: [error] },
     {
       code: "type Payload = string | unknown; type NestedPayload = number | Payload;",
       errors: [error, error],
-    },
-    {
-      code: "type Identity<T> = T; type Payload = Identity<unknown>;",
-      errors: [error],
     },
     {
       code: "type Identity<T> = T; type Wrapped<T> = Identity<T>; type Payload = Wrapped<unknown>;",

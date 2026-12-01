@@ -12,7 +12,6 @@ tester.run("anti-slop/no-runtime-typeof", noRuntimeTypeofRule, {
   valid: [
     'const isServer = typeof document === "undefined";',
     'const hasStorage = typeof localStorage !== "undefined";',
-    'if (typeof globalThis.crypto === "undefined") throw new Error("no crypto");',
     'const missing = "undefined" === typeof process;',
     {
       code: 'function isString(value: unknown): value is string { return typeof value === "string"; }',

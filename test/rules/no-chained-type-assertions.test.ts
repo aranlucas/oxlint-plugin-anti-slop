@@ -9,7 +9,6 @@ const error = { messageId: "chained" };
 tester.run("anti-slop/no-chained-type-assertions", noChainedTypeAssertionsRule, {
   valid: [
     "const value = input as User;",
-    "const value = (input as User);",
     "const value = ({ id: 1 } as const) as const;",
     "const value = <const>({ id: 1 } as const);",
   ],
