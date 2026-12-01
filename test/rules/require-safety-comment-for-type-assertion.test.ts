@@ -55,6 +55,7 @@ tester.run(
     invalid: [
       { code: "const id = value as UserId;", errors: [error] },
       { code: "const id = <UserId>value;", errors: [error] },
+      { code: "const id = value as model.const;", errors: [error] },
       { code: "const id = value as UserId; // SAFETY: Too late.", errors: [error] },
       {
         code: "// This cast seems fine.\nconst id = value as UserId;",
