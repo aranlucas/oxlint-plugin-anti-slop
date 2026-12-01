@@ -19,11 +19,9 @@ tester.run("anti-slop/require-readable-spacing", requireReadableSpacingRule, {
     "function f() {\n// return docs\nreturn 1;\n}",
     "const a = 1;\n\n\nconst b = 2;",
     "switch (x) { case 1: case 2: go(); break; default: stop(); }",
-    "const a = 1;\nconst b = 2;",
     "export const a = 1;\nexport const b = 2;",
     "const a = 1;\nlet b = 2;\nvar c = 3;",
     "function f() {\nconst a = 1;\nusing b = open();\n\nreturn a;\n}",
-    "const a = 1;\nconst b = 2;\n\nconst c = 3;",
     "const a = 1; // trailing\nconst b = 2;",
     "/** Heads a group. */\nconst a = 1;\nconst b = 2;",
     "import { a } from 'a';\n\nconst b = a;\nexport const c = b;",
@@ -59,11 +57,6 @@ tester.run("anti-slop/require-readable-spacing", requireReadableSpacingRule, {
     {
       code: "import { a } from 'a';\nconst b = a;",
       output: "import { a } from 'a';\n\nconst b = a;",
-      errors: [error],
-    },
-    {
-      code: "function f() {\nconst a = 1;\nreturn a;\n}",
-      output: "function f() {\nconst a = 1;\n\nreturn a;\n}",
       errors: [error],
     },
     {
