@@ -10,7 +10,7 @@ type Workspace = { readonly root: string };
 type Fixtures = { readonly workspace: Workspace };
 
 const test = base.extend<Fixtures>({
-  workspace: async (_fixtures, use) => {
+  workspace: async ({}, use) => {
     const root = mkdtempSync(join(tmpdir(), "anti-slop-e2e-"));
 
     try {

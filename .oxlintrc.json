@@ -30,6 +30,12 @@
   ],
   "overrides": [
     {
+      "files": ["e2e/**/*.e2e.ts"],
+      "rules": {
+        "eslint/no-empty-pattern": ["error", { "allowObjectPatternsAsParameters": true }]
+      }
+    },
+    {
       "files": ["src/rules/prefer-import-meta-main.ts"],
       "rules": {
         "eslint/complexity": ["error", { "max": 9, "variant": "classic" }],
