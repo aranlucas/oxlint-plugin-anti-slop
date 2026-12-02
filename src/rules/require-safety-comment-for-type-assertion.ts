@@ -2,7 +2,7 @@ import { defineRule } from "@oxlint/plugins";
 
 import type { Context, ESTree, SourceCode } from "@oxlint/plugins";
 
-type TypeAssertion = ESTree.TSAsExpression | ESTree.TSTypeAssertion;
+import { isConstAssertion, type TypeAssertionExpression } from "../shared/type-assertions.ts";
 
 const DEFAULT_SAFETY_MARKERS = ["SAFETY"] as const;
 
@@ -13,14 +13,6 @@ const commentOwnerKinds = new Set([
   "ThrowStatement",
   "VariableDeclaration",
 ]);
-
-function isConstAssertion(node: TypeAssertion): boolean {
-  return (
-    node.typeAnnotation.type === "TSTypeReference" &&
-    node.typeAnnotation.typeName.type === "Identifier" &&
-    node.typeAnnotation.typeName.name === "const"
-  );
-}
 
 function configuredSafetyMarkers(
   option: Context["options"][number] | undefined,
@@ -53,7 +45,7 @@ function markerPattern(markers: readonly string[]): RegExp {
 function hasSafetyJustificationBefore(
   sourceCode: SourceCode,
   owner: ESTree.Node,
-  assertion: TypeAssertion,
+  assertion: TypeAssertionExpression,
   pattern: RegExp,
 ): boolean {
   return sourceCode
@@ -61,7 +53,11 @@ function hasSafetyJustificationBefore(
     .some((comment) => comment.end <= assertion.start && pattern.test(comment.value));
 }
 
-function hasSafetyComment(sourceCode: SourceCode, node: TypeAssertion, pattern: RegExp): boolean {
+function hasSafetyComment(
+  sourceCode: SourceCode,
+  node: TypeAssertionExpression,
+  pattern: RegExp,
+): boolean {
   let current: ESTree.Node = node;
 
   while (true) {
@@ -117,7 +113,7 @@ export const requireSafetyCommentForTypeAssertionRule = defineRule({
   createOnce(context) {
     const patterns = new Map<string, RegExp>();
 
-    const checkAssertion = (node: TypeAssertion) => {
+    const checkAssertion = (node: TypeAssertionExpression) => {
       if (isConstAssertion(node)) {
         return;
       }

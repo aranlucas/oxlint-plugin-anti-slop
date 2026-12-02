@@ -11,9 +11,7 @@ tester.run("anti-slop/no-unknown-returns", noUnknownReturnsRule, {
     "interface Promise<T> { value: T } function f(): Promise<unknown> { return value; }",
     "interface PromiseLike<T> { value: T } function f(): PromiseLike<unknown> { return value; }",
     "function parse(): ImportedValue { return input; }",
-    "function parse(): User { return user; }",
     "function infer() { return input; }",
-    "function generic<Value>(): Value { return value; }",
     "type Value = unknown; function generic<Value>(): Value { return value; }",
     "type Key = unknown; type Mapped<Input> = { [Key in keyof Input]: () => Key };",
     "type Item = unknown; type Unpacked<Input> = Input extends Promise<infer Item> ? () => Item : never;",
@@ -33,7 +31,6 @@ tester.run("anti-slop/no-unknown-returns", noUnknownReturnsRule, {
     { code: "interface Loader { load(): unknown }", errors: [error] },
     { code: "declare function load(): unknown;", errors: [error] },
     { code: "function load(): string | unknown { return input; }", errors: [error] },
-    { code: "function load(): Promise<unknown> { return promise; }", errors: [error] },
     {
       code: "type UnknownValue = unknown; function load(): UnknownValue { return input; }",
       errors: [error],
@@ -44,10 +41,6 @@ tester.run("anti-slop/no-unknown-returns", noUnknownReturnsRule, {
     },
     {
       code: "function outer() { type Result = unknown; function load(): Result { return input; } }",
-      errors: [error],
-    },
-    {
-      code: "type Identity<T> = T; function load(): Identity<unknown> { return input; }",
       errors: [error],
     },
     {

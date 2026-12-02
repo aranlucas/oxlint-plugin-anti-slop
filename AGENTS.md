@@ -18,8 +18,8 @@ Before hand-writing general-purpose code, use a well-maintained library: activel
 
 ## Tests: behavior first
 
-- Before adding a test, identify the specific behavior, a credible mistake it should catch, and an independently justified expected result.
-- Prefer small, fast, reliable tests whose failures identify the broken behavior. Use integration/E2E tests for interactions isolated tests cannot establish.
+- Before adding a test, name the specific behavior it protects, a credible mistake it catches, and an independently justified expected result.
+- Prefer small, fast, reliable tests with failures that identify the broken behavior. Use integration/E2E tests when the behavior depends on interactions that an isolated test cannot establish.
 - Do not reproduce implementation logic in assertions or mocks.
 - Protect contracts, not incidental internal structure.
 - Distinguish temporary development scaffolding from checks worth maintaining.
