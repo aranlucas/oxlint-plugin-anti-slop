@@ -142,6 +142,9 @@ the historical regression proof, lint, formatting, typechecking, unit tests,
 build, distribution and CLI smoke tests, and patch hygiene. The regression report
 is saved to `reliability-baseline.json`, and CLI test evidence is saved to `.e2e/`.
 
+`pnpm install` sets up the Git hooks. Pre-commit lints and formats staged files.
+Pre-push runs `pnpm ci:check` against the commits being pushed to branches.
+
 For focused checks, `pnpm test` runs source fixtures and CLI cases. Run `pnpm build` before
 `pnpm test:dist`, which checks the compiled package through the real Oxlint CLI.
 
