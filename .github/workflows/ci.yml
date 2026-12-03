@@ -35,20 +35,14 @@ jobs:
           require-lockfile: true
 
       - name: Demonstrate regressions against pre-audit source
-        run: |
-          files=(src/shared/type-alias-resolution.ts src/shared/array-method.ts src/shared/dictionary-types.ts)
-          trap 'git restore -- "${files[@]}"' EXIT
-          for file in "${files[@]}"; do
-            git show 5d21ab133c77c8fcae0e9a072b03ba31ca24f960:"$file" > "$file"
-          done
-          status=0
-          pnpm exec vitest run --project unit test/rules/reliability-scope.test.ts --reporter=json --outputFile=reliability-baseline.json || status=$?
-          test "$status" -eq 1
-          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const r=JSON.parse(fs.readFileSync("reliability-baseline.json","utf8")); assert.equal(r.numFailedTests,5); assert.equal(r.numPassedTests,4); assert.equal(r.numTotalTests,9); const cases=r.testResults.flatMap(s=>s.assertionResults); assert.equal(cases.length,9); const failures=cases.filter(t=>t.status === "failed"); assert.equal(failures.length,5); for (const t of failures) assert.ok(t.failureMessages.some(m=>m.startsWith("AssertionError [ERR_ASSERTION]: Should have")),t.fullName);'
+        run: pnpm test:baseline
 
       - parallel:
           - name: Lint
             run: pnpm lint
+
+          - name: Format
+            run: pnpm format:check
 
           - name: Typecheck
             run: pnpm typecheck
@@ -57,7 +51,7 @@ jobs:
             run: pnpm test
 
           - name: Build and smoke-test dist
-            run: pnpm build && pnpm test:dist && pnpm test:e2e
+            run: pnpm test:package
             env:
               E2E_TELEMETRY_DISABLED: "1"
 
@@ -73,4 +67,4 @@ jobs:
           retention-days: 7
 
       - name: Check patch hygiene
-        run: git diff --check
+        run: pnpm patch:check

@@ -337,10 +337,7 @@ function knownValueEvidence(
   );
 }
 
-function widenedBinding(
-  variable: Variable,
-  sourceCode: SourceCode,
-): WidenedBinding | null {
+function widenedBinding(variable: Variable, sourceCode: SourceCode): WidenedBinding | null {
   const declarator = variableDeclarator(variable);
 
   if (
@@ -372,7 +369,12 @@ function widenedBinding(
       ? assertedExpression(initializerAssertion)
       : declarator.init;
 
-  const evidence = knownValueEvidence(originalExpression, sourceCode, boundary, new Set([variable]));
+  const evidence = knownValueEvidence(
+    originalExpression,
+    sourceCode,
+    boundary,
+    new Set([variable]),
+  );
 
   return evidence === null ? null : { broadKind, evidence, declaredAt: declarator.end, boundary };
 }
