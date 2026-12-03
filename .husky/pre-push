@@ -1,0 +1,24 @@
+#!/bin/sh
+# Git's pre-push hook supplies outgoing refs, but has no native option to validate their trees in isolation.
+set -eu
+
+repository=$(git rev-parse --show-toplevel)
+while read -r local_ref local_sha remote_ref _remote_sha; do
+  case "$local_ref:$remote_ref" in
+    '(delete):'*) continue ;;
+    *:refs/heads/*) ;;
+    *) continue ;;
+  esac
+
+  (
+    checkout=$(mktemp -d)
+    git worktree add --quiet --detach "$checkout" "$local_sha"
+    for name in $(git rev-parse --local-env-vars); do
+      unset "$name"
+    done
+    trap 'git -C "$repository" worktree remove --force "$checkout"' EXIT
+    cd "$checkout"
+    HUSKY=0 pnpm install --frozen-lockfile --prefer-offline
+    pnpm ci:check
+  ) </dev/null
+done
