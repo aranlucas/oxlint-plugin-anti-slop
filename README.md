@@ -133,10 +133,14 @@ export default [
 ## Develop
 
 ```bash
-pnpm install
-pnpm check   # lint, typecheck, Vitest/RuleTester suites, build, dist smoke test
-pnpm format:check
+pnpm install --frozen-lockfile
+pnpm ci:check
 ```
+
+Use the Node major in `.node-version` and a full Git checkout. `pnpm ci:check` runs
+the historical regression proof, lint, formatting, typechecking, unit tests,
+build, distribution and CLI smoke tests, and patch hygiene. The regression report
+is saved to `reliability-baseline.json`, and CLI test evidence is saved to `.e2e/`.
 
 For focused checks, `pnpm test` runs source fixtures and CLI cases. Run `pnpm build` before
 `pnpm test:dist`, which checks the compiled package through the real Oxlint CLI.

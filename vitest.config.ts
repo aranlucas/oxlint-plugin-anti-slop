@@ -20,6 +20,12 @@ export default defineConfig({
           include: ["test/dist.test.mjs"],
         },
       },
+      {
+        test: {
+          name: "baseline",
+          include: ["test/reliability-baseline.test.mjs"],
+        },
+      },
     ],
   },
 });
