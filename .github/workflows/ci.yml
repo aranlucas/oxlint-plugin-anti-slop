@@ -19,7 +19,7 @@ jobs:
   ci:
     if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 1
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,10 +34,10 @@ jobs:
           save-cache: ${{ github.ref == 'refs/heads/main' }}
           require-lockfile: true
 
-      - name: Demonstrate regressions against pre-audit source
-        run: pnpm test:baseline
-
       - parallel:
+          - name: Demonstrate regressions against pre-audit source
+            run: pnpm test:baseline
+
           - name: Lint
             run: pnpm lint
 
