@@ -25,6 +25,8 @@ tester.run("anti-slop/require-readable-spacing", requireReadableSpacingRule, {
     "const a = 1; // trailing\nconst b = 2;",
     "/** Heads a group. */\nconst a = 1;\nconst b = 2;",
     "import { a } from 'a';\n\nconst b = a;\nexport const c = b;",
+    // Oxlint 1.97 omits `attributes` on `declare global`, which its own range lookup visits.
+    "export {};\n\ndeclare global {\ninterface Window {\nx: number;\n}\n}\n\nexport const a = 1;",
   ],
   invalid: [
     {
@@ -88,6 +90,11 @@ tester.run("anti-slop/require-readable-spacing", requireReadableSpacingRule, {
     {
       code: "function f() {\nfoo();\nwhile (ok) go();\n}",
       output: "function f() {\nfoo();\n\nwhile (ok) go();\n}",
+      errors: [error],
+    },
+    {
+      code: "declare global {\ninterface Window {\nx: number;\n}\n}\nexport const a = 1;",
+      output: "declare global {\ninterface Window {\nx: number;\n}\n}\n\nexport const a = 1;",
       errors: [error],
     },
   ],
