@@ -12,6 +12,7 @@ type ASTNode = ESTree.Node;
 type Token = SyntaxToken | Comment;
 import type { PaddingType, SelectorOption, StatementMatcher } from "./padding-line-options.d.ts";
 import {
+  getNodeByRangeIndex,
   isClosingBraceToken,
   isFunction,
   isNotSemicolonToken,
@@ -171,7 +172,7 @@ function isBlockLikeStatement(node: ASTNode, sourceCode: SourceCode): boolean {
   const lastToken = sourceCode.getLastToken(node, isNotSemicolonToken);
   const belongingNode =
     lastToken && isClosingBraceToken(lastToken)
-      ? sourceCode.getNodeByRangeIndex(lastToken.range[0])
+      ? getNodeByRangeIndex(sourceCode, lastToken.range[0])
       : null;
 
   return (

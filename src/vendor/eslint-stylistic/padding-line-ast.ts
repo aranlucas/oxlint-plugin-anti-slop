@@ -1,6 +1,8 @@
 // Local replacements for the upstream helper imports. See UPSTREAM.md.
 import type { ESTree, SourceCode, Token as SyntaxToken, Comment, Location } from "@oxlint/plugins";
 
+import { childNodes } from "../../shared/child-nodes.ts";
+
 type Token = SyntaxToken | Comment;
 
 /** Line terminators recognized by the upstream padding matcher. */
@@ -48,4 +50,39 @@ export function isParenthesized(node: ESTree.Node, sourceCode: SourceCode): bool
   const before = sourceCode.getTokenBefore(node);
   const after = sourceCode.getTokenAfter(node);
   return before?.value === "(" && after?.value === ")";
+}
+
+/**
+ * Find the deepest node whose range contains `index`, like `sourceCode.getNodeByRangeIndex`.
+ * Oxlint 1.97 lists `attributes` in `TSModuleDeclaration` visitor keys but leaves it unset on
+ * `declare global`, and its own lookup dereferences that absent child. `childNodes` skips it.
+ */
+export function getNodeByRangeIndex(sourceCode: SourceCode, index: number): ESTree.Node | null {
+  const { ast, visitorKeys } = sourceCode;
+
+  if (!containsIndex(ast, index)) {
+    return null;
+  }
+
+  let node: ESTree.Node = ast;
+  let child = childContainingIndex(node, index, visitorKeys);
+
+  while (child !== undefined) {
+    node = child;
+    child = childContainingIndex(node, index, visitorKeys);
+  }
+
+  return node;
+}
+
+function containsIndex(node: ESTree.Node, index: number): boolean {
+  return node.range[0] <= index && index < node.range[1];
+}
+
+function childContainingIndex(
+  node: ESTree.Node,
+  index: number,
+  visitorKeys: SourceCode["visitorKeys"],
+): ESTree.Node | undefined {
+  return childNodes(node, visitorKeys).find((child) => containsIndex(child, index));
 }
