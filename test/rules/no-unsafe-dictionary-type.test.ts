@@ -8,6 +8,7 @@ const error = { messageId: "unsafeDictionary" };
 
 tester.run("anti-slop/no-unsafe-dictionary-type", noUnsafeDictionaryTypeRule, {
   valid: [
+    "import type Record = require('./entry'); type Entry = Record<string, unknown>;",
     "class Value { id = 'x' } interface Value {} type A = Record<string, Value>;",
     "interface Value {} function f() { type Value = { id: string }; type A = Record<string, Value>; }",
     "interface Value {} function f<Value>() { type A = Record<string, Value>; }",
@@ -37,6 +38,15 @@ tester.run("anti-slop/no-unsafe-dictionary-type", noUnsafeDictionaryTypeRule, {
     "type Deep<T extends Readonly<Record<string, unknown>>> = T;",
   ],
   invalid: [
+    {
+      code: `type Unsafe = Record<string, unknown>;
+namespace Models { export type Entry<K, V> = { key: K; value: V } }
+namespace Local {
+  import Record = Models.Entry;
+  type Item = Record<string, unknown>;
+}`,
+      errors: [{ ...error, line: 1 }],
+    },
     {
       code: "type Identity<T> = T; type A = Record<string, Identity<Identity<unknown>>>;",
       errors: [error],
