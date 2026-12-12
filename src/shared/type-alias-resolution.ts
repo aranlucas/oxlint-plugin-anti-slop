@@ -71,6 +71,7 @@ function declaredTypeBinding(node: ESTree.Node): DeclaredTypeBinding | null {
   }
 
   if (
+    node.type === "TSImportEqualsDeclaration" ||
     node.type === "TSEnumDeclaration" ||
     node.type === "ClassDeclaration" ||
     node.type === "ClassExpression"
