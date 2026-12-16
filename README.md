@@ -137,10 +137,9 @@ pnpm install --frozen-lockfile
 pnpm ci:check
 ```
 
-Use the Node major in `.node-version` and a full Git checkout. `pnpm ci:check` runs
-the historical regression proof, lint, formatting, typechecking, unit tests,
-build, distribution and CLI smoke tests, and patch hygiene. The regression report
-is saved to `reliability-baseline.json`, and CLI test evidence is saved to `.e2e/`.
+Use the Node major in `.node-version` for local checks. `pnpm ci:check` runs lint,
+formatting, typechecking, unit tests, the build, distribution and CLI smoke
+tests, and patch hygiene. CLI test evidence is saved to `.e2e/`.
 
 `pnpm install` sets up the Git hooks. Pre-commit lints and formats staged files.
 Pre-push runs `pnpm ci:check` against the commits being pushed to branches.
