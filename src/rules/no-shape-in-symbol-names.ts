@@ -9,14 +9,16 @@ function containsForbiddenSymbolName(name: string): boolean {
   return name.toLowerCase().includes(FORBIDDEN_SYMBOL_NAME);
 }
 
-function isBorrowedMemberName(node: ESTree.Node): boolean {
+function isBorrowedName(node: ESTree.Node): boolean {
   const parent = node.parent;
 
-  if (parent?.type !== "MemberExpression") {
-    return false;
-  }
-
-  return parent.property === node && parent.computed === false;
+  return (
+    parent?.type === "ImportSpecifier" ||
+    parent?.type === "ExportSpecifier" ||
+    (parent?.type === "JSXAttribute" && parent.name === node) ||
+    (parent?.type === "Property" && !parent.computed && parent.key === node) ||
+    (parent?.type === "MemberExpression" && !parent.computed && parent.property === node)
+  );
 }
 
 export const noForbiddenTermInSymbolNamesRule = defineRule({
@@ -33,7 +35,7 @@ export const noForbiddenTermInSymbolNamesRule = defineRule({
   },
   createOnce(context) {
     const reportForbiddenSymbolName = (node: NamedNode) => {
-      if (!containsForbiddenSymbolName(node.name) || isBorrowedMemberName(node)) {
+      if (!containsForbiddenSymbolName(node.name) || isBorrowedName(node)) {
         return;
       }
 
