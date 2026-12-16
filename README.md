@@ -10,7 +10,7 @@ This fork packages the generic rules from [dmmulroy/anti-slop](https://github.co
 pnpm add -D oxlint @aranlucas/oxlint-plugin-anti-slop
 ```
 
-Requires `oxlint` 1.78 or newer and Node 22.18 or newer.
+Requires `oxlint` `^1.89.0` and Node 22.18 or newer.
 
 ## Configure
 
