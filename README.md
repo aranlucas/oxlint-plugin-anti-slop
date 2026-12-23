@@ -156,7 +156,10 @@ consumers only after a package release.
 
 ## Release
 
-Bump `version` in `package.json`, then create a GitHub release tagged `vX.Y.Z`. The release workflow publishes to npm with provenance.
+Release Please opens a version and changelog PR after releasable changes land on `main`.
+A maintainer must approve workflow runs on the release PR so the required `ci` check can run before merge.
+Merging that PR creates the `vX.Y.Z` tag and GitHub release. The same workflow checks the tagged
+package version and publishes to npm with provenance through trusted publishing.
 
 ## License
 

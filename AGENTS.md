@@ -31,3 +31,5 @@ With Node 26 and `pnpm install --frozen-lockfile`, run `pnpm ci:check` (about 6 
 It checks formatting, lint, types, fixtures, the build, a packed consumer, the CLI and unstaged patch hygiene.
 The consumer needs registry access or cached dependencies. CI also checks the committed diff.
 This command does not run GitHub Actions or publish to npm.
+
+Use Conventional Commits for PR titles because release-please reads the squash commit subject.
