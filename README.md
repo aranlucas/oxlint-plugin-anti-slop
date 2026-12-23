@@ -145,11 +145,11 @@ tests, and patch hygiene. CLI test evidence is saved to `.e2e/`.
 Pre-push runs `pnpm ci:check` against the commits being pushed to branches.
 
 For focused checks, `pnpm test` runs source fixtures and CLI cases. Run `pnpm build` before
-`pnpm test:dist`, which checks the compiled package through the real Oxlint CLI.
+`pnpm test:dist`, which checks the compiled package and an installed tarball through Oxlint and TypeScript.
 
 Before adding a rule, check native Oxlint capabilities and the [roadmap's evidence gate](ROADMAP.md#ordered-releases).
 Add valid alternatives and false-positive cases through the existing RuleTester integration.
-Export public rules from `src/index.ts` and cover new exports in `test/dist.test.mjs`.
+Export public rules from `src/index.ts` and add diagnostic probes in `test/dist.test.mjs`.
 Pilot a new policy alone in a consumer, classify diagnostics and justified exceptions, and
 run that consumer's checks before wider adoption. A source commit is available to installed
 consumers only after a package release.

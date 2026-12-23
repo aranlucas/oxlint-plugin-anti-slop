@@ -24,3 +24,10 @@ Before hand-writing general-purpose code, use a well-maintained library: activel
 - Protect contracts, not incidental internal structure.
 - Distinguish temporary development scaffolding from checks worth maintaining.
 - Never delete or weaken a failing test just to make the suite pass.
+
+## Local verification
+
+With Node 26 and `pnpm install --frozen-lockfile`, run `pnpm ci:check` (about 6 seconds with a warm store).
+It checks formatting, lint, types, fixtures, the build, a packed consumer, the CLI and unstaged patch hygiene.
+The consumer needs registry access or cached dependencies. CI also checks the committed diff.
+This command does not run GitHub Actions or publish to npm.
