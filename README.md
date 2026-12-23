@@ -48,6 +48,37 @@ place them under `lint`.
 
 `require-readable-spacing` keeps consecutive single-line bindings grouped at any scope, including exported bindings. A binding with its own leading comment starts a new group. Multiline bindings and control-flow boundaries receive blank lines; existing blank lines are preserved.
 
+## Rule catalog
+
+Use the `anti-slop/` prefix in configuration. **Fix** means Oxlint can apply an automatic edit.
+Only `prefer-import-meta-main` requires a specific consumer runtime (Node ESM on
+`^22.18.0 || >=24.2.0`). The other rules impose no additional runtime requirement.
+The last column gives examples the [rule fixtures](test/rules) accept, including deliberate
+exceptions and limits of syntax-only analysis.
+
+| Rule                                        | Syntax checked                                                | Fix | Examples left alone                                                |
+| ------------------------------------------- | ------------------------------------------------------------- | --- | ------------------------------------------------------------------ |
+| `no-array-filter-map`                       | Adjacent array filter/map passes in either order              | No  | Iterator chains such as `users.values().filter(active).map(email)` |
+| `no-chained-type-assertions`                | Nested TypeScript `as` or angle-bracket assertions            | No  | Repeated const assertions                                          |
+| `no-conditional-empty-object-spread`        | Object spreads with an empty conditional branch               | No  | A ternary outside a spread                                         |
+| `no-known-value-widening`                   | Known values assigned to broader explicit types               | No  | An empty object initializing a typed command registry              |
+| `no-module-mocking`                         | Jest and Vitest module mocks                                  | No  | `vi.spyOn` and locally defined lookalikes                          |
+| `no-object-parameters`                      | Parameters typed as `object`                                  | No  | Generic parameters constrained by `extends object`                 |
+| `no-reduce-accumulator-copy`                | Reducers that copy the accumulator                            | No  | Mutating the accumulator or copying only the item                  |
+| `no-reflect-apply`                          | Global `Reflect.apply` and `Reflect['apply']` calls           | No  | A parameter named `Reflect`                                        |
+| `no-reflect-get`                            | Global `Reflect.get` and `Reflect['get']` calls               | No  | A local object named `Reflect`                                     |
+| `no-runtime-typeof`                         | Runtime `typeof` checks                                       | No  | Availability checks such as `typeof document === "undefined"`      |
+| `no-shape-in-symbol-names`                  | Symbol names containing `shape`, ignoring case                | No  | External keys renamed during destructuring                         |
+| `no-silent-promise-catch`                   | Empty or no-op inline rejection handlers                      | No  | Named callbacks such as `.catch(handleError)`                      |
+| `no-unknown-parameters`                     | Explicit `unknown` parameters                                 | No  | Error causes and type predicate subjects                           |
+| `no-unknown-returns`                        | Explicit `unknown` or `Promise<unknown>` returns              | No  | Inferred returns                                                   |
+| `no-unknown-type-aliases`                   | Type aliases resolving to `unknown`                           | No  | Objects with an `unknown` field                                    |
+| `no-unsafe-dictionary-type`                 | Dictionary values typed as `unknown`, `any`, `object` or `{}` | No  | A custom `Record` imported with TypeScript import-equals           |
+| `no-widen-then-assert`                      | Local const widening followed by a narrowing assertion        | No  | Assertions in a nested function on an outer binding                |
+| `prefer-import-meta-main`                   | Node ESM entry comparisons with `process.argv[1]`             | No  | Comparisons with `process.argv[2]`                                 |
+| `require-readable-spacing`                  | Missing blank lines between statement groups                  | Yes | Adjacent single-line bindings and overloads                        |
+| `require-safety-comment-for-type-assertion` | Type assertions without a nearby safety comment               | No  | `as const`                                                         |
+
 ### Silent promise failures
 
 Enable `anti-slop/no-silent-promise-catch` to flag inline `.catch()` callbacks and the second
@@ -145,18 +176,21 @@ tests, and patch hygiene. CLI test evidence is saved to `.e2e/`.
 Pre-push runs `pnpm ci:check` against the commits being pushed to branches.
 
 For focused checks, `pnpm test` runs source fixtures and CLI cases. Run `pnpm build` before
-`pnpm test:dist`, which checks the compiled package through the real Oxlint CLI.
+`pnpm test:dist`, which checks the compiled package and an installed tarball through Oxlint and TypeScript.
 
 Before adding a rule, check native Oxlint capabilities and the [roadmap's evidence gate](ROADMAP.md#ordered-releases).
 Add valid alternatives and false-positive cases through the existing RuleTester integration.
-Export public rules from `src/index.ts` and cover new exports in `test/dist.test.mjs`.
+Export public rules from `src/index.ts` and add diagnostic probes in `test/dist.test.mjs`.
 Pilot a new policy alone in a consumer, classify diagnostics and justified exceptions, and
 run that consumer's checks before wider adoption. A source commit is available to installed
 consumers only after a package release.
 
 ## Release
 
-Bump `version` in `package.json`, then create a GitHub release tagged `vX.Y.Z`. The release workflow publishes to npm with provenance.
+Release Please opens a version and changelog PR after releasable changes land on `main`.
+A maintainer must approve workflow runs on the release PR so the required `ci` check can run before merge.
+Merging that PR creates the `vX.Y.Z` tag and GitHub release. The same workflow checks the tagged
+package version and publishes to npm with provenance through trusted publishing.
 
 ## License
 

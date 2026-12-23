@@ -17,7 +17,7 @@ export default defineConfig({
       {
         test: {
           name: "dist",
-          include: ["test/dist.test.mjs"],
+          include: ["test/dist.test.mjs", "test/package.test.mjs"],
         },
       },
     ],
