@@ -4,7 +4,7 @@ import { resolveVariable } from "../shared/scope.ts";
 
 import type { ESTree, SourceCode } from "@oxlint/plugins";
 
-const moduleMockMethods = new Set(["doMock", "mock", "unstable_mockModule"]);
+const moduleMockMethods = ["doMock", "mock", "unstable_mockModule"];
 
 function importedName(node: ESTree.Node): string | null {
   if (node.type !== "ImportSpecifier") {
@@ -22,17 +22,17 @@ function isTestFrameworkObject(
     return false;
   }
 
-  if (
-    (expression.name === "vi" || expression.name === "jest") &&
-    sourceCode.isGlobalReference(expression)
-  ) {
+  const frameworkGlobal =
+    expression.name === "vi" || expression.name === "vitest" || expression.name === "jest";
+
+  if (frameworkGlobal && sourceCode.isGlobalReference(expression)) {
     return true;
   }
 
   const variable = resolveVariable(sourceCode, expression);
 
   if (variable === null || variable.defs.length === 0) {
-    return expression.name === "vi" || expression.name === "jest";
+    return frameworkGlobal;
   }
 
   return variable.defs.some((definition) => {
@@ -44,7 +44,8 @@ function isTestFrameworkObject(
     const name = importedName(definition.node);
 
     return (
-      (source === "vitest" && name === "vi") || (source === "@jest/globals" && name === "jest")
+      (source === "vitest" && (name === "vi" || name === "vitest")) ||
+      (source === "@jest/globals" && name === "jest")
     );
   });
 }
@@ -60,18 +61,9 @@ function moduleMockCall(sourceCode: SourceCode, callee: ESTree.Expression): bool
 
   const property = callee.property;
 
-  const method = callee.computed
-    ? property.type === "Literal" &&
-      (property.value === "doMock" ||
-        property.value === "mock" ||
-        property.value === "unstable_mockModule")
-      ? property.value
-      : null
-    : property.type === "Identifier"
-      ? property.name
-      : null;
-
-  return method !== null && moduleMockMethods.has(method);
+  return callee.computed
+    ? property.type === "Literal" && moduleMockMethods.some((method) => method === property.value)
+    : property.type === "Identifier" && moduleMockMethods.includes(property.name);
 }
 
 export const noModuleMockingRule = defineRule({
