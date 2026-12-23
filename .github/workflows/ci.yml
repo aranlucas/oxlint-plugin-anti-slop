@@ -24,6 +24,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Set up pnpm, Node.js, and dependencies
@@ -61,4 +62,7 @@ jobs:
           retention-days: 7
 
       - name: Check patch hygiene
-        run: pnpm patch:check
+        run: |
+          # The first parent of a PR merge commit is the target branch.
+          git diff --check HEAD^1 HEAD
+          pnpm patch:check
