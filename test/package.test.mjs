@@ -70,3 +70,86 @@ test("a consumer can typecheck the packed plugin and lint with every public rule
   assert.equal(result.status, 1, output);
   assert.match(output, /anti-slop\(no-reflect-get\)/, output);
 }, 90_000);
+
+test("rules that compare source positions also work for an ESLint consumer", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "anti-slop-eslint-"));
+  t.onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
+
+  const name = "@aranlucas/oxlint-plugin-anti-slop";
+
+  const rules = [
+    "no-object-parameters",
+    "no-reduce-accumulator-copy",
+    "no-widen-then-assert",
+    "require-safety-comment-for-type-assertion",
+  ];
+
+  const options = /** @type {const} */ ({ cwd, encoding: "utf8", timeout: 60_000 });
+
+  execFileSync("pnpm", ["pack", "--out", join(cwd, "plugin.tgz")], { timeout: 15_000 });
+  writeFileSync(
+    join(cwd, "package.json"),
+    JSON.stringify({
+      private: true,
+      type: "module",
+      dependencies: {
+        [name]: "file:plugin.tgz",
+        eslint: "10.17.0",
+        // typescript-eslint does not load with TypeScript 7.
+        typescript: "6.0.2",
+        "typescript-eslint": "8.77.0",
+      },
+    }),
+  );
+  execFileSync(
+    "pnpm",
+    ["install", "--no-frozen-lockfile", "--ignore-scripts", "--prefer-offline"],
+    options,
+  );
+
+  writeFileSync(
+    join(cwd, "eslint.config.js"),
+    `import antiSlop from "${name}";
+import tseslint from "typescript-eslint";
+
+export default [{
+  files: ["**/*.ts"],
+  languageOptions: { parser: tseslint.parser },
+  plugins: { "anti-slop": antiSlop },
+  rules: ${JSON.stringify(Object.fromEntries(rules.map((rule) => [`anti-slop/${rule}`, "error"])))},
+}];
+`,
+  );
+  writeFileSync(
+    join(cwd, "probe.ts"),
+    [
+      "// SAFETY: The parser checked this value.",
+      "export const justified = value as UserId;",
+      "export const missing = value as UserId;",
+      "export const late = value as UserId; // SAFETY: Too late.",
+      "export const all = rows.reduce(function merge(acc, row) { return Object.assign({}, acc, row); }, {});",
+      "export function convert(user: User) { const wide: object = user; /* SAFETY: Members are users. */ return wide as Member; }",
+      "export function restore(user: User) { const wide: object = user; /* SAFETY: It was a user. */ return wide as User; }",
+      "export function pick({ id }: object) { return id; }",
+      "",
+    ].join("\n"),
+  );
+
+  const result = spawnSync("pnpm", ["exec", "eslint", "probe.ts"], options);
+
+  assert.ifError(result.error);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+
+  const findings = result.stdout.matchAll(/^ +(\d+):\d+ .* anti-slop\/([a-z-]+)$/gmu);
+  assert.deepEqual(
+    Array.from(findings, ([, line, rule]) => `${line} ${rule}`),
+    [
+      "3 require-safety-comment-for-type-assertion",
+      "4 require-safety-comment-for-type-assertion",
+      "5 no-reduce-accumulator-copy",
+      "7 no-widen-then-assert",
+      "8 no-object-parameters",
+    ],
+  );
+  assert.match(result.stdout, /Parameter `\{ id \}` uses/u);
+}, 120_000);

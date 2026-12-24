@@ -144,7 +144,7 @@ function assertionFromExpression(
 }
 
 function normalizedTypeText(sourceText: string, type: ESTree.TSType): string {
-  return sourceText.slice(type.start, type.end).replaceAll(/\s+/gu, "");
+  return sourceText.slice(...type.range).replaceAll(/\s+/gu, "");
 }
 
 function typesHaveSameSyntax(
@@ -376,7 +376,9 @@ function widenedBinding(variable: Variable, sourceCode: SourceCode): WidenedBind
     new Set([variable]),
   );
 
-  return evidence === null ? null : { broadKind, evidence, declaredAt: declarator.end, boundary };
+  return evidence === null
+    ? null
+    : { broadKind, evidence, declaredAt: declarator.range[1], boundary };
 }
 
 function assertionIsNarrower(
@@ -434,7 +436,7 @@ export const noWidenThenAssertRule = defineRule({
 
       if (
         widened === null ||
-        node.start <= widened.declaredAt ||
+        node.range[0] <= widened.declaredAt ||
         functionBoundary(node) !== widened.boundary ||
         !assertionIsNarrower(
           context.sourceCode.text,

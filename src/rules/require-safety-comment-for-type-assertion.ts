@@ -50,7 +50,7 @@ function hasSafetyJustificationBefore(
 ): boolean {
   return sourceCode
     .getCommentsBefore(owner)
-    .some((comment) => comment.end <= assertion.start && pattern.test(comment.value));
+    .some((comment) => comment.range[1] <= assertion.range[0] && pattern.test(comment.value));
 }
 
 function hasSafetyComment(
