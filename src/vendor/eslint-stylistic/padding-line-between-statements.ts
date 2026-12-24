@@ -172,7 +172,7 @@ function isBlockLikeStatement(node: ASTNode, sourceCode: SourceCode): boolean {
   const lastToken = sourceCode.getLastToken(node, isNotSemicolonToken);
   const belongingNode =
     lastToken && isClosingBraceToken(lastToken)
-      ? getNodeByRangeIndex(sourceCode, lastToken.range[0])
+      ? getNodeByRangeIndex(node, lastToken.range[0], sourceCode)
       : null;
 
   return (
