@@ -53,18 +53,22 @@ export function isParenthesized(node: ESTree.Node, sourceCode: SourceCode): bool
 }
 
 /**
- * Find the deepest node whose range contains `index`, like `sourceCode.getNodeByRangeIndex`.
+ * Find the deepest node within `root` whose range contains `index`. Like
+ * `sourceCode.getNodeByRangeIndex`, but searching from a known ancestor instead of the program:
+ * a program-wide search per statement is quadratic in the number of top-level statements.
  * Oxlint 1.97 lists `attributes` in `TSModuleDeclaration` visitor keys but leaves it unset on
  * `declare global`, and its own lookup dereferences that absent child. `childNodes` skips it.
  */
-export function getNodeByRangeIndex(sourceCode: SourceCode, index: number): ESTree.Node | null {
-  const { ast, visitorKeys } = sourceCode;
-
-  if (!containsIndex(ast, index)) {
+export function getNodeByRangeIndex(
+  root: ESTree.Node,
+  index: number,
+  { visitorKeys }: SourceCode,
+): ESTree.Node | null {
+  if (!containsIndex(root, index)) {
     return null;
   }
 
-  let node: ESTree.Node = ast;
+  let node = root;
   let child = childContainingIndex(node, index, visitorKeys);
 
   while (child !== undefined) {
