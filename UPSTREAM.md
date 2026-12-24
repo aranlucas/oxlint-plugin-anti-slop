@@ -23,4 +23,4 @@ git clone https://github.com/dmmulroy/anti-slop /tmp/anti-slop
 git -C /tmp/anti-slop diff 13909c9e07590f5a85d93c62712259fe14a883f7 HEAD -- src README.md
 ```
 
-Port reviewed changes into `src/` and the matching suites under `test/rules/`, preserving the local adaptations above and the [vendored Stylistic adaptations](src/vendor/eslint-stylistic/UPSTREAM.md). Follow the [development checks](README.md#develop), update the pinned revision here, and update consumer configuration for new rules before [releasing](README.md#release).
+Port reviewed changes into `src/` and the matching suites under `test/rules/`, preserving the local adaptations above and the [vendored Stylistic adaptations](src/vendor/eslint-stylistic/UPSTREAM.md). Follow the [development checks](README.md#develop), update the pinned revision here, and update consumer configuration for new rules before [releasing](README.md#develop).
