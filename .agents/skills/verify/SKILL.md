@@ -1,89 +1,75 @@
 ---
 name: verify
-description: Verify oxlint-plugin-anti-slop the way a consumer gets it. Packs the tarball, installs it in a throwaway project, and runs Oxlint with every rule on bad and good code. Use after changing a rule, a fixer, options, exports or the build. Skip for docs-only or test-only changes.
+description: Verify oxlint-plugin-anti-slop the way a consumer gets it. Packs the tarball, installs it in a throwaway project, and runs Oxlint and ESLint with every rule on bad and good code. Use after changing a rule, a fixer, options, exports or the build. Skip for docs-only or test-only changes.
 ---
 
 # Verify the anti-slop plugin
 
-`pnpm ci:check` is the repo's own gate. This skill shows what a person sees when they lint their code with the published package.
+`pnpm ci:check` is the repo's own gate. This skill shows what a person sees when they lint their code with the installed package. It never publishes.
 
 ## Launch
 
-Needs Node 26, pnpm, and the npm registry or a warm pnpm store. No secrets, no ports. Run everything in one shell, from the repo root.
+Needs Node 26, pnpm 12, `jq` and the npm registry. No secrets, no ports. Run everything in one shell, from the repo root. The build happens in a copy under `$RUN`, so the checkout stays unchanged and two runs can go side by side.
+
+`iso` gives a command a temporary home folder, so your own pnpm store and settings are neither read nor changed. `files` lists what is in the checkout, without ignored files.
 
 ```sh
-pnpm install --frozen-lockfile && pnpm build
-OUT=$(mktemp -d)
-pnpm pack --pack-destination "$OUT"
-mkdir "$OUT/app" && cd "$OUT/app"
-echo '{"name":"app","private":true,"type":"module"}' > package.json
-pnpm add -D "$OUT"/aranlucas-oxlint-plugin-anti-slop-*.tgz oxlint
-node --input-type=module -e '
+REPO=$PWD; RUN=$(mktemp -d) && EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)} && mkdir -p "$EVIDENCE" "$RUN/home" "$RUN/src" "$RUN/app" && echo "evidence: $EVIDENCE"
+iso() { env -u PNPM_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME HOME="${RUN:?}/home" "$@" < /dev/null; }
+files() { (cd "$REPO" && comm -23 <(git ls-files -co --exclude-standard | sort -u) <(git ls-files -d | sort -u)); }
+sums() { files | (cd "$REPO" && tr '\n' '\0' | xargs -0 shasum 2>/dev/null); }
+SUMS=$(sums); files | tar -C "$REPO" -cf - -T - | tar -xf - -C "$RUN/src"
+(cd "$RUN/src" && iso pnpm install --frozen-lockfile && iso pnpm build && iso pnpm pack --pack-destination "$RUN") > "$EVIDENCE/pack.txt" 2>&1; echo "pack exit $?"
+cd "$RUN/app" && echo '{"name":"app","private":true,"type":"module"}' > package.json &&
+  iso pnpm add -D "$RUN"/aranlucas-oxlint-plugin-anti-slop-*.tgz oxlint eslint typescript@6 typescript-eslint && node --input-type=module -e '
 import { writeFileSync } from "node:fs";
 import plugin from "@aranlucas/oxlint-plugin-anti-slop";
-const names = Object.keys(plugin.rules);
+const names = Object.keys(plugin.rules).sort();
+writeFileSync("rules.txt", names.join("\n") + "\n");
 writeFileSync(".oxlintrc.json", JSON.stringify({
   jsPlugins: [{ name: "anti-slop", specifier: "@aranlucas/oxlint-plugin-anti-slop" }],
+  categories: { correctness: "off" },
   rules: Object.fromEntries(names.map((name) => [`anti-slop/${name}`, "error"])),
 }));
-console.log(`${names.length} rules`);'
+console.log(`ready: ${names.length} rules`);'
 ```
 
-Ready when the last command prints the rule count (20 when this was written).
+Ready when it prints `pack exit 0`, then `ready` with the number of rules. If not, stop and read `$EVIDENCE/pack.txt`.
+
+## Doctor
+
+Read-only. Expect the commit you mean to test, the tool versions, then `build matches the checkout`, `installed files match` and `every rule file is exported`. A missing line, or a line that starts with `Only in`, means stop.
+
+```sh
+AT="$RUN/app/node_modules/@aranlucas/oxlint-plugin-anti-slop" KEYS='{version,type,exports,dependencies,peerDependencies}'
+git -C "$REPO" log -1 --format='%h %s'; git -C "$REPO" status --short
+node --version; iso pnpm --version; iso pnpm exec oxlint --version; iso pnpm exec eslint --version
+[ -n "$SUMS" ] && [ "$SUMS" = "$(sums)" ] && echo 'build matches the checkout'
+(for d in dist README.md UPSTREAM.md LICENSE; do diff -r "$RUN/src/$d" "$AT/$d" || exit 1; done) &&
+  diff <(jq "$KEYS" "$RUN/src/package.json") <(jq "$KEYS" "$AT/package.json") && echo 'installed files match'
+diff <(cd "$REPO/src/rules" && ls | sed 's/\.ts$//' | sort) <(sort "$RUN/app/rules.txt") && echo 'every rule file is exported'
+```
 
 ## Drive
 
-1. Bad code. Exit 1. Expect `no-unknown-parameters`, `no-unknown-returns`, `no-chained-type-assertions`, `require-safety-comment-for-type-assertion`, `no-reflect-get`, `no-silent-promise-catch` and `require-readable-spacing`.
+Run both, in this order. [features/README.md](features/README.md) holds the baseline and proof rules.
 
-```sh
-cat > bad.ts <<'TS'
-export function read(input: unknown): unknown {
-  return Reflect.get(globalThis, "x") as unknown as string;
-}
-save().catch(() => undefined);
-const ready = check();
-if (ready) {
-  run();
-}
-TS
-pnpm exec oxlint --format unix bad.ts
-```
-
-2. Good code. No output about `good.ts`, exit 0.
-
-```sh
-cat > good.ts <<'TS'
-export function shout(text: string): string {
-  return text.toUpperCase();
-}
-TS
-pnpm exec oxlint --format unix good.ts
-```
+- [features/oxlint.md](features/oxlint.md): every rule on bad and good code, the fixer, and odd input.
+- [features/eslint.md](features/eslint.md): the same rules in ESLint, and the types.
 
 If you changed a rule, add code that should trip it to `bad.ts` and the closest code that should not to `good.ts`.
 
-Then try to break it:
+## Evidence
 
-```sh
-cp bad.ts fixed.ts; pnpm exec oxlint --fix fixed.ts > /dev/null; diff bad.ts fixed.ts          # 3
-cp fixed.ts again.ts; pnpm exec oxlint --fix again.ts > /dev/null; cmp fixed.ts again.ts
-: > empty.ts; sed 's/$/\r/' bad.ts > crlf.ts                                                   # 4
-echo 'export const View = () => <p>{String(1)}</p>;' > view.tsx
-pnpm exec oxlint --format unix empty.ts crlf.ts view.tsx
-sed 's/no-reflect-get/no-such-rule/' .oxlintrc.json > wrong.json                               # 5
-pnpm exec oxlint -c wrong.json good.ts
-```
-
-3. The fixer only adds blank lines, and a second run changes nothing: `diff` shows added empty lines, `cmp` is silent.
-4. An empty file, CRLF line endings and JSX do not crash a rule. `crlf.ts` gets the same findings as `bad.ts`, and nothing says `Error running JS plugin`.
-5. A wrong rule name exits 1 with `Rule 'no-such-rule' not found in plugin 'anti-slop'`.
+`$EVIDENCE` holds `pack.txt` (build and tarball contents), `oxlint.txt` and `eslint.txt` (findings and exit codes).
 
 ## Clean up
 
 ```sh
-cd - && rm -rf "$OUT"
+cd "$REPO" && [ "$SUMS" = "$(sums)" ] && echo 'checkout unchanged'
+rm -rf "${RUN:?}"; ls "$EVIDENCE"; echo "evidence kept: $EVIDENCE"
 ```
 
 ## Report
 
-For each step give the command, exit code and the lines that matter. For a changed rule, quote the message a person sees and the code that triggers it. Say which steps you skipped.
+For each step give the exit code and the lines that matter. For a changed rule, quote the message a person sees and the code that triggers it. Say that nothing was published and which steps you skipped.
