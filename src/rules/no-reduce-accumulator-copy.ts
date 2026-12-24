@@ -142,7 +142,7 @@ export const noReduceAccumulatorCopyRule = defineRule({
           .getDeclaredVariables(reducer.callback)
           .find((variable) =>
             variable.identifiers.some(
-              (identifier) => identifier.start === reducer.accumulator.start,
+              (identifier) => identifier.range[0] === reducer.accumulator.range[0],
             ),
           );
 
