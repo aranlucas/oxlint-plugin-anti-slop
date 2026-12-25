@@ -7,7 +7,7 @@
 
 ## Baseline
 
-The shell from [SKILL.md](../SKILL.md) is open in `$RUN/app`, Launch printed `ready`, and Doctor printed its three lines. `rules.txt` lists the rules the installed package exports.
+The shell from [SKILL.md](../SKILL.md) is open in `$RUN/app`, Launch printed `ready`, and Doctor printed three `ok` lines. `rules.txt` lists the rules the installed package exports.
 
 ## Proof rules
 

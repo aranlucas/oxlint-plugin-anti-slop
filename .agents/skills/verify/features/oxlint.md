@@ -22,6 +22,7 @@ Preconditions: the shell and baseline from [README.md](README.md).
 
    ```sh
    lint() { { iso pnpm exec oxlint --format unix "$@"; echo "exit $?"; } 2>&1 | tee -a "$EVIDENCE/oxlint.txt"; }
+   (cd "${CHECKED:?run Doctor first}/app" || exit
    cat > bad.ts <<'TS'
    import { pathToFileURL } from "node:url";
    import { vi } from "vitest";
@@ -49,11 +50,13 @@ Preconditions: the shell and baseline from [README.md](README.md).
    TS
    lint bad.ts > bad.txt; cat bad.txt
    diff rules.txt <(sed -n 's/.*anti-slop(\([a-z-]*\)).*/\1/p' bad.txt | sort -u) && echo 'every rule fired'
+   )
    ```
 
 2. Lint the closest code that is fine. Expect only `exit 0`.
 
    ```sh
+   (cd "${CHECKED:?run Doctor first}/app" || exit
    cat > good.ts <<'TS'
    const users = [];
 
@@ -80,28 +83,35 @@ Preconditions: the shell and baseline from [README.md](README.md).
    TS
    printf '// SAFETY: the parser checked this value.\nexport const id = value as UserId;\n' > safety.ts
    lint good.ts safety.ts
+   )
    ```
 
 3. Fix, then fix again. Expect `blank lines only` and `second run changed nothing`.
 
    ```sh
+   (cd "${CHECKED:?run Doctor first}/app" || exit
    cp bad.ts fixed.ts; lint --fix fixed.ts > /dev/null; cp fixed.ts again.ts; lint --fix again.ts > /dev/null
    ! cmp -s bad.ts fixed.ts && diff <(grep -v '^$' bad.ts) <(grep -v '^$' fixed.ts) && echo 'blank lines only'
    cmp fixed.ts again.ts && echo 'second run changed nothing'
+   )
    ```
 
 4. Try odd input. Expect `exit 1`, `same findings with CRLF`, and no line with `Error running JS plugin`.
 
    ```sh
+   (cd "${CHECKED:?run Doctor first}/app" || exit
    : > empty.ts; sed "s/\$/$(printf '\r')/" bad.ts > crlf.ts; echo 'export const View = () => <p>{String(1)}</p>;' > view.tsx
    lint empty.ts crlf.ts view.tsx > odd.txt; tail -1 odd.txt; grep 'Error running' odd.txt
    file crlf.ts; diff <(grep '^bad' bad.txt | cut -d: -f2-) <(grep '^crlf' odd.txt | cut -d: -f2-) && echo 'same findings with CRLF'
+   )
    ```
 
 5. Misspell a rule. Expect `Rule 'no-such-rule' not found in plugin 'anti-slop'` and `exit 1`.
 
    ```sh
+   (cd "${CHECKED:?run Doctor first}/app" || exit
    sed 's/no-reflect-get/no-such-rule/' .oxlintrc.json > wrong.json; lint -c wrong.json good.ts
+   )
    ```
 
 ## Gotchas

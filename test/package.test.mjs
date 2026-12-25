@@ -131,6 +131,7 @@ export default [{
       "export function convert(user: User) { const wide: object = user; /* SAFETY: Members are users. */ return wide as Member; }",
       "export function restore(user: User) { const wide: object = user; /* SAFETY: It was a user. */ return wide as User; }",
       "export function pick({ id }: object) { return id; }",
+      "export function early(user: User) { /* SAFETY: It was a user. */ const seen = wide as User; const wide: object = user; return seen; }",
       "",
     ].join("\n"),
   );
