@@ -38,16 +38,20 @@ Ready when it prints `pack exit 0`, then `ready` with the number of rules. If no
 
 ## Doctor
 
-Read-only. Expect the commit you mean to test, the tool versions, then `build matches the checkout`, `installed files match` and `every rule file is exported`. A missing line, or a line that starts with `Only in`, means stop.
+Read-only. Expect the commit you mean to test, the tool versions, then `build matches the checkout`, `installed files match` and `every rule file is exported`. Only then does it set `CHECKED`, which every step needs: without it a step stops before it writes or deletes anything.
 
 ```sh
 AT="$RUN/app/node_modules/@aranlucas/oxlint-plugin-anti-slop" KEYS='{version,type,exports,dependencies,peerDependencies}'
-git -C "$REPO" log -1 --format='%h %s'; git -C "$REPO" status --short
-node --version; iso pnpm --version; iso pnpm exec oxlint --version; iso pnpm exec eslint --version
-[ -n "$SUMS" ] && [ "$SUMS" = "$(sums)" ] && echo 'build matches the checkout'
-(for d in dist README.md UPSTREAM.md LICENSE; do diff -r "$RUN/src/$d" "$AT/$d" || exit 1; done) &&
-  diff <(jq "$KEYS" "$RUN/src/package.json") <(jq "$KEYS" "$AT/package.json") && echo 'installed files match'
-diff <(cd "$REPO/src/rules" && ls | sed 's/\.ts$//' | sort) <(sort "$RUN/app/rules.txt") && echo 'every rule file is exported'
+checks() {
+  git -C "$REPO" log -1 --format='%h %s'; git -C "$REPO" status --short
+  node --version; iso pnpm --version; iso pnpm exec oxlint --version; iso pnpm exec eslint --version
+  [ -n "$SUMS" ] && [ "$SUMS" = "$(sums)" ] && echo 'ok: build matches the checkout'
+  (for d in dist README.md UPSTREAM.md LICENSE; do diff -r "$RUN/src/$d" "$AT/$d" || exit 1; done) &&
+    diff <(jq "$KEYS" "$RUN/src/package.json") <(jq "$KEYS" "$AT/package.json") && echo 'ok: installed files match'
+  diff <(cd "$REPO/src/rules" && ls | sed 's/\.ts$//' | sort) <(sort "$RUN/app/rules.txt") && echo 'ok: every rule file is exported'
+}
+doctor() { CHECKED=; checks 2>&1 | tee "$EVIDENCE/doctor.txt"; [ "$(grep -c '^ok: ' "$EVIDENCE/doctor.txt")" = 3 ] && CHECKED=$RUN || { echo 'STOP: Doctor failed'; return 1; }; }
+doctor
 ```
 
 ## Drive
