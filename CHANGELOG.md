@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.4](https://github.com/aranlucas/oxlint-plugin-anti-slop/compare/v0.1.3...v0.1.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* report correct findings in ESLint for rules that compare positions ([#54](https://github.com/aranlucas/oxlint-plugin-anti-slop/issues/54)) ([c13d5b5](https://github.com/aranlucas/oxlint-plugin-anti-slop/commit/c13d5b522170c25f77616a396f49ce4c054b238e))
+
+
+### Performance Improvements
+
+* stop spacing rule scanning the whole file per statement ([#51](https://github.com/aranlucas/oxlint-plugin-anti-slop/issues/51)) ([d2e3e01](https://github.com/aranlucas/oxlint-plugin-anti-slop/commit/d2e3e01e54ac62e7545bb5e46649c9e2ec0392af))
+
 ## [0.1.3](https://github.com/aranlucas/oxlint-plugin-anti-slop/compare/v0.1.2...v0.1.3) (2026-12-23)
 
 
