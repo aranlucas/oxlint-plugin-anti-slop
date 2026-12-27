@@ -2,11 +2,7 @@ import { defineRule } from "@oxlint/plugins";
 
 import type { ESTree } from "@oxlint/plugins";
 
-import {
-  createTypeAliasEnvironment,
-  resolvedTypeMatches,
-  type TypeAliasEnvironment,
-} from "../shared/type-alias-resolution.ts";
+import { typeAliasEnvironment, resolvedTypeMatches } from "../shared/type-alias-resolution.ts";
 
 export const noUnknownTypeAliasesRule = defineRule({
   meta: {
@@ -21,26 +17,16 @@ export const noUnknownTypeAliasesRule = defineRule({
     },
   },
   createOnce(context) {
-    let environment: TypeAliasEnvironment | null = null;
-
     const resolvesToUnknown = (type: ESTree.TSType): boolean =>
-      environment !== null &&
-      resolvedTypeMatches(type, environment, (resolved, matches) => {
+      resolvedTypeMatches(type, typeAliasEnvironment(context.sourceCode), (resolved, matches) => {
         if (resolved.type === "TSUnknownKeyword") {
           return true;
-        }
-
-        if (resolved.type === "TSParenthesizedType") {
-          return matches(resolved.typeAnnotation);
         }
 
         return resolved.type === "TSUnionType" && resolved.types.some(matches);
       });
 
     return {
-      Program(node) {
-        environment = createTypeAliasEnvironment(node, context.sourceCode.visitorKeys);
-      },
       TSTypeAliasDeclaration(node) {
         if (!resolvesToUnknown(node.typeAnnotation)) {
           return;

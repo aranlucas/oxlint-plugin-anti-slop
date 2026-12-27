@@ -57,8 +57,6 @@ export const noUnknownParametersRule = defineRule({
       }
     };
 
-    return {
-      ...functionContractVisitors(checkParameters),
-    };
+    return functionContractVisitors(checkParameters);
   },
 });

@@ -1,7 +1,7 @@
 import { defineRule } from "@oxlint/plugins";
 import type { ESTree, SourceCode } from "@oxlint/plugins";
 
-import { resolveVariable } from "../shared/scope.ts";
+import { isGlobalIdentifier } from "../shared/scope.ts";
 
 type RejectionHandler = ESTree.ArrowFunctionExpression | ESTree.Function;
 
@@ -32,14 +32,11 @@ function rejectionHandler(node: ESTree.CallExpression): RejectionHandler | null 
 }
 
 function returnsUndefined(sourceCode: SourceCode, node: ESTree.Expression): boolean {
-  if (node.type === "Identifier" && node.name === "undefined") {
-    const variable = resolveVariable(sourceCode, node);
-
-    return variable === null || variable.defs.length === 0;
-  }
-
   return (
-    node.type === "UnaryExpression" && node.operator === "void" && node.argument.type === "Literal"
+    isGlobalIdentifier(sourceCode, node, "undefined") ||
+    (node.type === "UnaryExpression" &&
+      node.operator === "void" &&
+      node.argument.type === "Literal")
   );
 }
 

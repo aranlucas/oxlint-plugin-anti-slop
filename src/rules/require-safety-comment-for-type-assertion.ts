@@ -6,14 +6,6 @@ import { isConstAssertion, type TypeAssertionExpression } from "../shared/type-a
 
 const DEFAULT_SAFETY_MARKERS = ["SAFETY"] as const;
 
-const commentOwnerKinds = new Set([
-  "ExpressionStatement",
-  "PropertyDefinition",
-  "ReturnStatement",
-  "ThrowStatement",
-  "VariableDeclaration",
-]);
-
 function configuredSafetyMarkers(
   option: Context["options"][number] | undefined,
 ): readonly string[] {
@@ -39,7 +31,7 @@ function markerPattern(markers: readonly string[]): RegExp {
     .map((marker) => marker.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`))
     .join("|");
 
-  return new RegExp(String.raw`(?:^|[^\p{L}\p{N}_])(?:${alternation})\s*:\s*\S`, "u");
+  return new RegExp(String.raw`(?:^|[^\p{L}\p{N}_])(?:${alternation})\s*:[\s*]*[^\s*]`, "u");
 }
 
 function hasSafetyJustificationBefore(
@@ -65,7 +57,13 @@ function hasSafetyComment(
       return true;
     }
 
-    if (commentOwnerKinds.has(current.type)) {
+    if (
+      current.type.endsWith("Statement") ||
+      current.type === "SwitchCase" ||
+      current.type === "PropertyDefinition" ||
+      current.type === "AccessorProperty" ||
+      current.type === "VariableDeclaration"
+    ) {
       const exportDeclaration = current.parent;
 
       return (

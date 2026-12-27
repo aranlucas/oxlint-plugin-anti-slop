@@ -1,7 +1,9 @@
+import { unwrapExpression } from "./expressions.ts";
 import type { ESTree } from "@oxlint/plugins";
 
 import {
   aliasSubstitutions,
+  typeReferenceName,
   visibleTypeInterfaces,
   type Substitutions,
   hasVisibleTypeBinding,
@@ -27,25 +29,14 @@ type ResolvedType = {
   readonly substitutions: Substitutions;
 };
 
-export type UnsafeDictionary = {
-  readonly kind: "unsafe-dictionary";
-  readonly unsafeValue: "any" | "empty-object" | "object" | "union" | "unknown";
-};
+type UnsafeValue = "any" | "empty-object" | "object" | "union" | "unknown";
 
-export type WideningTargetKind =
+export type WideningTarget =
   | "anonymous object"
   | "generic container"
   | "object"
   | "open dictionary"
   | "unknown";
-
-export type WideningTarget = {
-  readonly kind: WideningTargetKind;
-};
-
-function typeReferenceName(type: ESTree.TSTypeReference): string | null {
-  return type.typeName.type === "Identifier" ? type.typeName.name : null;
-}
 
 function isBuiltIn(name: string, use: ESTree.Node, environment: TypeAliasEnvironment): boolean {
   return BUILT_INS.has(name) && !hasVisibleTypeBinding(name, use, environment);
@@ -102,7 +93,7 @@ function unsafeDirectValue(
   environment: TypeAliasEnvironment,
   substitutions: Substitutions,
   resolvingAliases: ReadonlySet<ESTree.TSTypeAliasDeclaration>,
-): UnsafeDictionary["unsafeValue"] | null {
+): UnsafeValue | null {
   const unwrapped = unwrapTransparentType(type);
 
   if (unwrapped.type === "TSUnknownKeyword") {
@@ -283,16 +274,14 @@ function dictionaryValueTypes(
 export function classifyUnsafeDictionaryValue(
   valueType: ESTree.TSType,
   environment: TypeAliasEnvironment,
-): UnsafeDictionary | null {
-  const unsafeValue = unsafeDirectValue(valueType, environment, new Map(), new Set());
-
-  return unsafeValue === null ? null : { kind: "unsafe-dictionary", unsafeValue };
+): UnsafeValue | null {
+  return unsafeDirectValue(valueType, environment, new Map(), new Set());
 }
 
 export function classifyUnsafeDictionary(
   type: ESTree.TSType,
   environment: TypeAliasEnvironment,
-): UnsafeDictionary | null {
+): UnsafeValue | null {
   for (const valueType of dictionaryValueTypes(type, environment, new Map(), new Set())) {
     const unsafeValue = unsafeDirectValue(
       valueType.type,
@@ -303,7 +292,7 @@ export function classifyUnsafeDictionary(
     );
 
     if (unsafeValue !== null) {
-      return { kind: "unsafe-dictionary", unsafeValue };
+      return unsafeValue;
     }
   }
 
@@ -317,23 +306,25 @@ export function classifyWideningTarget(
   const unwrapped = unwrapTransparentType(type);
 
   if (unwrapped.type === "TSUnknownKeyword") {
-    return { kind: "unknown" };
+    return "unknown";
   }
 
   if (unwrapped.type === "TSObjectKeyword") {
-    return { kind: "object" };
+    return "object";
   }
 
   if (unwrapped.type === "TSTypeLiteral") {
     return unwrapped.members.some((member) => member.type === "TSIndexSignature")
-      ? { kind: "open dictionary" }
+      ? "open dictionary"
       : unwrapped.members.length > 0
-        ? { kind: "anonymous object" }
+        ? "anonymous object"
         : null;
   }
 
   if (unwrapped.type === "TSMappedType") {
-    return { kind: "open dictionary" };
+    return isBroadMappedKey(unwrapped.constraint, environment, new Map())
+      ? "open dictionary"
+      : null;
   }
 
   if (unwrapped.type !== "TSTypeReference") {
@@ -353,31 +344,13 @@ export function classifyWideningTarget(
   }
 
   if (name === "Record" && isBuiltIn(name, unwrapped, environment)) {
-    return hasBroadRecordKey(unwrapped, environment, new Map())
-      ? { kind: "open dictionary" }
-      : null;
+    return hasBroadRecordKey(unwrapped, environment, new Map()) ? "open dictionary" : null;
   }
 
   const alias = visibleTypeAlias(name, unwrapped, environment);
 
   if (alias === null) {
     return null;
-  }
-
-  if ((alias.typeParameters?.params.length ?? 0) > 0) {
-    const substitutions = aliasSubstitutions(alias, unwrapped, new Map(), new Set());
-
-    const resolved =
-      substitutions === null
-        ? null
-        : classifyAliasBroadTarget(
-            alias.typeAnnotation,
-            environment,
-            substitutions,
-            new Set([alias]),
-          );
-
-    return resolved?.kind === "open dictionary" ? { kind: "generic container" } : null;
   }
 
   const substitutions = aliasSubstitutions(alias, unwrapped, new Map(), new Set());
@@ -392,6 +365,10 @@ export function classifyWideningTarget(
     substitutions,
     new Set([alias]),
   );
+
+  if (alias.typeParameters?.params.length) {
+    return resolved === "open dictionary" ? "generic container" : null;
+  }
 
   return resolved;
 }
@@ -477,22 +454,22 @@ function classifyAliasBroadTarget(
   const unwrapped = unwrapTransparentType(type);
 
   if (unwrapped.type === "TSUnknownKeyword") {
-    return { kind: "unknown" };
+    return "unknown";
   }
 
   if (unwrapped.type === "TSObjectKeyword") {
-    return { kind: "object" };
+    return "object";
   }
 
   if (unwrapped.type === "TSTypeLiteral") {
     return unwrapped.members.some((member) => member.type === "TSIndexSignature")
-      ? { kind: "open dictionary" }
+      ? "open dictionary"
       : null;
   }
 
   if (unwrapped.type === "TSMappedType") {
     return isBroadMappedKey(unwrapped.constraint, environment, substitutions)
-      ? { kind: "open dictionary" }
+      ? "open dictionary"
       : null;
   }
 
@@ -526,9 +503,7 @@ function classifyAliasBroadTarget(
   }
 
   if (name === "Record" && isBuiltIn(name, unwrapped, environment)) {
-    return hasBroadRecordKey(unwrapped, environment, substitutions)
-      ? { kind: "open dictionary" }
-      : null;
+    return hasBroadRecordKey(unwrapped, environment, substitutions) ? "open dictionary" : null;
   }
 
   const alias = visibleTypeAlias(name, unwrapped, environment);
@@ -554,23 +529,10 @@ function classifyAliasBroadTarget(
 }
 
 export function isKnownEvidenceExpression(expression: ESTree.Expression): boolean {
-  let current = expression;
-
-  while (
-    current.type === "ParenthesizedExpression" ||
-    current.type === "TSAsExpression" ||
-    current.type === "TSTypeAssertion" ||
-    current.type === "TSNonNullExpression" ||
-    current.type === "TSSatisfiesExpression"
-  ) {
-    current = current.expression;
-  }
-
-  if (current.type === "ObjectExpression") {
-    return true;
-  }
+  const current = unwrapExpression(expression);
 
   return (
+    current.type === "ObjectExpression" ||
     current.type === "ArrayExpression" ||
     current.type === "ArrowFunctionExpression" ||
     current.type === "ClassExpression" ||

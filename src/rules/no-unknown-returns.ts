@@ -5,10 +5,9 @@ import { functionContractVisitors, type FunctionContract } from "../shared/funct
 import type { ESTree } from "@oxlint/plugins";
 
 import {
-  createTypeAliasEnvironment,
+  typeAliasEnvironment,
   hasVisibleTypeBinding,
   resolvedTypeMatches,
-  type TypeAliasEnvironment,
 } from "../shared/type-alias-resolution.ts";
 
 export const noUnknownReturnsRule = defineRule({
@@ -24,17 +23,10 @@ export const noUnknownReturnsRule = defineRule({
     },
   },
   createOnce(context) {
-    let environment: TypeAliasEnvironment | null = null;
-
     const resolvesToUnknown = (type: ESTree.TSType): boolean =>
-      environment !== null &&
-      resolvedTypeMatches(type, environment, (resolved, matches) => {
+      resolvedTypeMatches(type, typeAliasEnvironment(context.sourceCode), (resolved, matches) => {
         if (resolved.type === "TSUnknownKeyword") {
           return true;
-        }
-
-        if (resolved.type === "TSParenthesizedType") {
-          return matches(resolved.typeAnnotation);
         }
 
         if (resolved.type === "TSUnionType") {
@@ -50,8 +42,11 @@ export const noUnknownReturnsRule = defineRule({
         }
 
         if (
-          environment !== null &&
-          hasVisibleTypeBinding(resolved.typeName.name, resolved, environment)
+          hasVisibleTypeBinding(
+            resolved.typeName.name,
+            resolved,
+            typeAliasEnvironment(context.sourceCode),
+          )
         ) {
           return false;
         }
@@ -75,11 +70,6 @@ export const noUnknownReturnsRule = defineRule({
       context.report({ node: annotation.typeAnnotation, messageId: "unknownReturn" });
     };
 
-    return {
-      Program(node) {
-        environment = createTypeAliasEnvironment(node, context.sourceCode.visitorKeys);
-      },
-      ...functionContractVisitors(checkReturnType),
-    };
+    return functionContractVisitors(checkReturnType);
   },
 });

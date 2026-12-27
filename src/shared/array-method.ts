@@ -1,28 +1,15 @@
 import type { ESTree, SourceCode, Variable } from "@oxlint/plugins";
 
-import { createTypeAliasEnvironment, hasVisibleTypeBinding } from "./type-alias-resolution.ts";
+import { typeAliasEnvironment, hasVisibleTypeBinding } from "./type-alias-resolution.ts";
 
-import { resolveVariable } from "./scope.ts";
+import { resolveVariable, constInitializer } from "./scope.ts";
 
 type ArrayMethodTarget = { readonly name: string; readonly object: ESTree.Node };
 
-export function unwrapArrayExpression(node: ESTree.Node): ESTree.Node {
-  while (
-    node.type === "ParenthesizedExpression" ||
-    node.type === "ChainExpression" ||
-    node.type === "TSAsExpression" ||
-    node.type === "TSTypeAssertion" ||
-    node.type === "TSNonNullExpression" ||
-    node.type === "TSSatisfiesExpression"
-  ) {
-    node = node.expression;
-  }
-
-  return node;
-}
+import { unwrapExpression } from "./expressions.ts";
 
 export function resolveArrayBinding(sourceCode: SourceCode, node: ESTree.Node): Variable | null {
-  node = unwrapArrayExpression(node);
+  node = unwrapExpression(node);
 
   if (node.type !== "Identifier") {
     return null;
@@ -32,7 +19,7 @@ export function resolveArrayBinding(sourceCode: SourceCode, node: ESTree.Node): 
 }
 
 export function arrayMethodTarget(node: ESTree.Node): ArrayMethodTarget | null {
-  node = unwrapArrayExpression(node);
+  node = unwrapExpression(node);
 
   if (node.type !== "MemberExpression") {
     return null;
@@ -64,22 +51,11 @@ function isArrayAnnotation(sourceCode: SourceCode, type: ESTree.TSType): boolean
     return isArrayAnnotation(sourceCode, type.typeAnnotation);
   }
 
-  let root: ESTree.Node = type;
-
-  while (root.parent !== null) {
-    root = root.parent;
-  }
-
   return (
-    root.type === "Program" &&
     type.type === "TSTypeReference" &&
     type.typeName.type === "Identifier" &&
     (type.typeName.name === "Array" || type.typeName.name === "ReadonlyArray") &&
-    !hasVisibleTypeBinding(
-      type.typeName.name,
-      type,
-      createTypeAliasEnvironment(root, sourceCode.visitorKeys),
-    )
+    !hasVisibleTypeBinding(type.typeName.name, type, typeAliasEnvironment(sourceCode))
   );
 }
 
@@ -88,7 +64,7 @@ export function isKnownArrayExpression(
   node: ESTree.Node,
   visited = new Set<Variable>(),
 ): boolean {
-  node = unwrapArrayExpression(node);
+  node = unwrapExpression(node);
 
   if (node.type === "ArrayExpression") {
     return true;
@@ -138,18 +114,7 @@ export function isKnownArrayExpression(
     }
   }
 
-  for (const definition of variable.defs) {
-    if (
-      definition.type === "Variable" &&
-      definition.node.type === "VariableDeclarator" &&
-      definition.node.id.type === "Identifier" &&
-      definition.node.init !== null &&
-      definition.node.parent.type === "VariableDeclaration" &&
-      definition.node.parent.kind === "const"
-    ) {
-      return isKnownArrayExpression(sourceCode, definition.node.init, visited);
-    }
-  }
+  const init = constInitializer(variable);
 
-  return false;
+  return init !== null && isKnownArrayExpression(sourceCode, init, visited);
 }

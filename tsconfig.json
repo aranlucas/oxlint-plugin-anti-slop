@@ -12,8 +12,7 @@
     "allowJs": true,
     "checkJs": true,
     "paths": {
-      "@/*": ["./src/*"],
-      "@test/*": ["./test/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [

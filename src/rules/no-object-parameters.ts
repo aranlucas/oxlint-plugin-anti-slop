@@ -8,11 +8,7 @@ import {
   functionParameterBindingName,
   functionParameterTypeAnnotation,
 } from "../shared/function-parameters.ts";
-import {
-  createTypeAliasEnvironment,
-  resolvedTypeMatches,
-  type TypeAliasEnvironment,
-} from "../shared/type-alias-resolution.ts";
+import { typeAliasEnvironment, resolvedTypeMatches } from "../shared/type-alias-resolution.ts";
 
 export const noObjectParametersRule = defineRule({
   meta: {
@@ -27,17 +23,10 @@ export const noObjectParametersRule = defineRule({
     },
   },
   createOnce(context) {
-    let environment: TypeAliasEnvironment | null = null;
-
     const resolvesToObject = (type: ESTree.TSType): boolean =>
-      environment !== null &&
-      resolvedTypeMatches(type, environment, (resolved, matches) => {
+      resolvedTypeMatches(type, typeAliasEnvironment(context.sourceCode), (resolved, matches) => {
         if (resolved.type === "TSObjectKeyword") {
           return true;
-        }
-
-        if (resolved.type === "TSParenthesizedType") {
-          return matches(resolved.typeAnnotation);
         }
 
         return resolved.type === "TSUnionType" && resolved.types.some(matches);
@@ -63,11 +52,6 @@ export const noObjectParametersRule = defineRule({
       }
     };
 
-    return {
-      Program(node) {
-        environment = createTypeAliasEnvironment(node, context.sourceCode.visitorKeys);
-      },
-      ...functionContractVisitors(checkParameters),
-    };
+    return functionContractVisitors(checkParameters);
   },
 });

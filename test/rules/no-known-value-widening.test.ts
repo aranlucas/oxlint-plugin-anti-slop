@@ -10,6 +10,8 @@ const prelude = "type Command = () => void; const startCommand = () => {};";
 
 tester.run("anti-slop/no-known-value-widening", noKnownValueWideningRule, {
   valid: [
+    "type Role = 'admin' | 'user'; const levels: { readonly [Key in Role]: number } = { admin: 2, user: 1 };",
+    "const levels: { [Key in 'admin']: number } = { admin: 1 };",
     `${prelude} const commands: Record<string, Command> = {};`,
     `${prelude} type Index<T> = Record<string, T>; const commands: Index<Command> = {};`,
     `${prelude} class Registry { commands: Record<string, Command> = {}; }`,
@@ -36,6 +38,18 @@ tester.run("anti-slop/no-known-value-widening", noKnownValueWideningRule, {
     "function isString(value: unknown): value is string { return true; } declare function readInput(): unknown; isString(readInput());",
   ],
   invalid: [
+    {
+      code: "type Dup = { a: 1 }; const Dup = { a: 1 }; const copy: unknown = Dup;",
+      errors: [error],
+    },
+    {
+      code: "interface Entry { id: string } const Entry = { id: 'one' }; const copy: object = Entry;",
+      errors: [error],
+    },
+    {
+      code: "type Key = string; const entries: { [K in Key]: number } = { one: 1 };",
+      errors: [error],
+    },
     {
       code: "type K = string; type Key = K; type Dict<K> = Record<Key, number>; const value: Dict<'id'> = { id: 1 };",
       errors: [{ messageId: "widening" }],

@@ -1,10 +1,7 @@
+import { unwrapExpression } from "../shared/expressions.ts";
 import { defineRule } from "@oxlint/plugins";
 
-import {
-  arrayMethodTarget,
-  isKnownArrayExpression,
-  unwrapArrayExpression,
-} from "../shared/array-method.ts";
+import { arrayMethodTarget, isKnownArrayExpression } from "../shared/array-method.ts";
 
 export const noArrayFilterMapRule = defineRule({
   meta: {
@@ -27,7 +24,7 @@ export const noArrayFilterMapRule = defineRule({
           return;
         }
 
-        const innerCall = unwrapArrayExpression(outer.object);
+        const innerCall = unwrapExpression(outer.object);
 
         if (innerCall.type !== "CallExpression") {
           return;

@@ -1,18 +1,14 @@
-import type { ESTree } from "@oxlint/plugins";
+import type { ESTree, SourceCode } from "@oxlint/plugins";
 
-import { childNodes } from "./child-nodes.ts";
+import { childNodes, type VisitorKeys } from "./child-nodes.ts";
 
 import { lexicalTypeParameterNames } from "./lexical-type-parameters.ts";
-
-type VisitorKeys = Readonly<Record<string, readonly string[]>>;
-
-type TypeScope = ESTree.Node;
 
 type TypeBinding = {
   readonly alias: ESTree.TSTypeAliasDeclaration | null;
   readonly interfaceDeclaration?: ESTree.TSInterfaceDeclaration;
   readonly name: string;
-  readonly scope: TypeScope;
+  readonly scope: ESTree.Node;
 };
 
 type Substitution = {
@@ -23,11 +19,7 @@ type Substitution = {
 
 export type Substitutions = ReadonlyMap<string, Substitution>;
 
-type DeclaredTypeBinding = {
-  readonly alias: ESTree.TSTypeAliasDeclaration | null;
-  readonly interfaceDeclaration?: ESTree.TSInterfaceDeclaration;
-  readonly name: string;
-};
+type DeclaredTypeBinding = Omit<TypeBinding, "scope">;
 
 export type TypeAliasEnvironment = {
   readonly bindingsByName: ReadonlyMap<string, readonly TypeBinding[]>;
@@ -41,7 +33,7 @@ export type ResolvedTypeMatcher = (
 
 const environmentsByProgram = new WeakMap<ESTree.Program, TypeAliasEnvironment>();
 
-function enclosingTypeScope(node: ESTree.Node): TypeScope {
+function enclosingTypeScope(node: ESTree.Node): ESTree.Node {
   let current: ESTree.Node | null = node.parent;
 
   while (current !== null) {
@@ -111,10 +103,10 @@ function collectTypeBindings(
   }
 }
 
-export function createTypeAliasEnvironment(
-  program: ESTree.Program,
-  visitorKeys: VisitorKeys,
-): TypeAliasEnvironment {
+export function typeAliasEnvironment({
+  ast: program,
+  visitorKeys,
+}: SourceCode): TypeAliasEnvironment {
   const cached = environmentsByProgram.get(program);
 
   if (cached !== undefined) {
@@ -219,7 +211,7 @@ export function hasVisibleTypeBinding(
   );
 }
 
-function typeReferenceName(type: ESTree.TSTypeReference): string | null {
+export function typeReferenceName(type: ESTree.TSTypeReference): string | null {
   return type.typeName.type === "Identifier" ? type.typeName.name : null;
 }
 
@@ -263,6 +255,10 @@ export function resolvedTypeMatches(
     substitutions: Substitutions,
     resolvingAliases: ReadonlySet<ESTree.TSTypeAliasDeclaration>,
   ): boolean => {
+    if (current.type === "TSParenthesizedType") {
+      return evaluate(current.typeAnnotation, substitutions, resolvingAliases);
+    }
+
     if (current.type === "TSTypeReference") {
       const name = typeReferenceName(current);
 

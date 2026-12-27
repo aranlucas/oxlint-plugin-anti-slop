@@ -2,28 +2,10 @@ import { defineRule } from "@oxlint/plugins";
 
 import type { ESTree } from "@oxlint/plugins";
 
-type RuntimeFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
-
-function isRuntimeFunction(node: ESTree.Node): node is RuntimeFunction {
-  return (
-    node.type === "ArrowFunctionExpression" ||
-    node.type === "FunctionDeclaration" ||
-    node.type === "FunctionExpression"
-  );
-}
+import { enclosingFunction } from "../shared/function-contracts.ts";
 
 function isInsideTypeGuard(node: ESTree.Node): boolean {
-  let current: ESTree.Node | null = node.parent;
-
-  while (current !== null && current.type !== "Program") {
-    if (isRuntimeFunction(current)) {
-      return current.returnType?.typeAnnotation.type === "TSTypePredicate";
-    }
-
-    current = current.parent;
-  }
-
-  return false;
+  return enclosingFunction(node)?.returnType?.typeAnnotation.type === "TSTypePredicate";
 }
 
 function isExistenceProbe(node: ESTree.UnaryExpression): boolean {

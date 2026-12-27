@@ -18,10 +18,10 @@ function isGlobalReflect(sourceCode: SourceCode, expression: ESTree.Expression):
 
 export function isGlobalReflectMethodCall(
   sourceCode: SourceCode,
-  callee: ESTree.Expression,
+  callee: ESTree.CallExpression["callee"],
   methodName: string,
 ): boolean {
-  if (!("property" in callee) || !("object" in callee) || !("computed" in callee)) {
+  if (callee.type !== "MemberExpression") {
     return false;
   }
 
