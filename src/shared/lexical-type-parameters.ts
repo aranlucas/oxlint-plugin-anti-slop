@@ -1,8 +1,6 @@
 import type { ESTree } from "@oxlint/plugins";
 
-import { childNodes } from "./child-nodes.ts";
-
-type VisitorKeys = Readonly<Record<string, readonly string[]>>;
+import { childNodes, type VisitorKeys } from "./child-nodes.ts";
 
 function collectInferTypeParameterNames(
   node: ESTree.Node,

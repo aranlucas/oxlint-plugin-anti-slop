@@ -50,8 +50,8 @@ function isTestFrameworkObject(
   });
 }
 
-function moduleMockCall(sourceCode: SourceCode, callee: ESTree.Expression): boolean {
-  if (!("property" in callee) || !("object" in callee) || !("computed" in callee)) {
+function moduleMockCall(sourceCode: SourceCode, callee: ESTree.CallExpression["callee"]): boolean {
+  if (callee.type !== "MemberExpression") {
     return false;
   }
 
@@ -81,10 +81,6 @@ export const noModuleMockingRule = defineRule({
   createOnce(context) {
     return {
       CallExpression(node) {
-        if (node.callee.type === "Super" || node.callee.type === "V8IntrinsicExpression") {
-          return;
-        }
-
         if (moduleMockCall(context.sourceCode, node.callee)) {
           context.report({ node, messageId: "moduleMock" });
         }

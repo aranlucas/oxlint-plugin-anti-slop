@@ -44,6 +44,8 @@ tester.run(
   requireSafetyCommentForTypeAssertionRule,
   {
     valid: [
+      "// SAFETY: A prior guard checked the flag.\nif (value as boolean) {}",
+      "/* SAFETY:\n * Values were parsed on input.\n */\nfor (const id of ids as string[]) {}",
       "const values = [1, 2] as const;",
       "const value = <const>{ id: 'one' };",
       "// SAFETY: The parser established the UserId invariant.\nconst id = value as UserId;",
@@ -53,6 +55,15 @@ tester.run(
       "/* SAFETY:\n * The parser established the exported UserId invariant.\n */\nexport const id = value as UserId;",
     ],
     invalid: [
+      { code: "/* SAFETY:\n *\n */\nconst id = value as UserId;", errors: [error] },
+      {
+        code: "// SAFETY: This describes only the function.\nfunction read() { if (input as boolean) {} while (flag as boolean) {} for (const id of ids as string[]) {} switch (key as string) {} }",
+        errors: [error, error, error, error],
+      },
+      {
+        code: "// SAFETY: Only the outer condition.\nif (ok as boolean) { if (flag as boolean) {} }",
+        errors: [error],
+      },
       { code: "const id = value as UserId;", errors: [error] },
       { code: "const id = <UserId>value;", errors: [error] },
       { code: "const id = value as model.const;", errors: [error] },

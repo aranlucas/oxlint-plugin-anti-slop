@@ -1,3 +1,6 @@
-import { registerRuleTester } from "@test/helpers/rule-tester.ts";
+import { RuleTester } from "oxlint/plugins-dev";
+import { describe, it } from "vitest";
 
-registerRuleTester();
+RuleTester.describe = describe;
+
+RuleTester.it = it;

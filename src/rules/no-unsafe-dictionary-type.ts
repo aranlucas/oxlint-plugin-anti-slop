@@ -5,59 +5,22 @@ import {
   classifyUnsafeDictionaryValue,
 } from "../shared/dictionary-types.ts";
 import {
-  createTypeAliasEnvironment,
+  typeAliasEnvironment,
   type TypeAliasEnvironment,
   visibleTypeAlias,
+  typeReferenceName,
 } from "../shared/type-alias-resolution.ts";
 
 import type { ESTree } from "@oxlint/plugins";
 
-const typeNodeKinds: ReadonlySet<string> = new Set([
-  "JSDocNonNullableType",
-  "JSDocNullableType",
-  "JSDocUnknownType",
-  "TSAnyKeyword",
-  "TSArrayType",
-  "TSBigIntKeyword",
-  "TSBooleanKeyword",
-  "TSConditionalType",
-  "TSConstructorType",
-  "TSFunctionType",
-  "TSImportType",
-  "TSIndexedAccessType",
-  "TSInferType",
-  "TSIntersectionType",
-  "TSIntrinsicKeyword",
-  "TSLiteralType",
-  "TSMappedType",
-  "TSNamedTupleMember",
-  "TSNeverKeyword",
-  "TSNullKeyword",
-  "TSNumberKeyword",
-  "TSObjectKeyword",
-  "TSParenthesizedType",
-  "TSStringKeyword",
-  "TSSymbolKeyword",
-  "TSTemplateLiteralType",
-  "TSThisType",
-  "TSTupleType",
-  "TSTypeLiteral",
-  "TSTypeOperator",
-  "TSTypePredicate",
-  "TSTypeQuery",
-  "TSTypeReference",
-  "TSUndefinedKeyword",
-  "TSUnionType",
-  "TSUnknownKeyword",
-  "TSVoidKeyword",
-]);
-
-function isTypeNode(node: ESTree.Node): node is ESTree.TSType {
-  return typeNodeKinds.has(node.type);
-}
-
-function typeReferenceName(type: ESTree.TSTypeReference): string | null {
-  return type.typeName.type === "Identifier" ? type.typeName.name : null;
+function isDictionaryCandidate(node: ESTree.Node): node is ESTree.TSType {
+  return (
+    node.type === "TSTypeReference" ||
+    node.type === "TSTypeLiteral" ||
+    node.type === "TSMappedType" ||
+    node.type === "TSTypeOperator" ||
+    node.type === "TSParenthesizedType"
+  );
 }
 
 function isInsideTypeAliasDeclaration(node: ESTree.Node): boolean {
@@ -104,30 +67,32 @@ function isInsideTypeParameterConstraint(node: ESTree.TSType): boolean {
   return false;
 }
 
-function shouldReportType(node: ESTree.TSType, environment: TypeAliasEnvironment): boolean {
+function reportedValue(node: ESTree.TSType, environment: TypeAliasEnvironment): string | null {
   if (isInsideTypeParameterConstraint(node)) {
-    return false;
+    return null;
   }
 
   if (isPlainAliasConsumerUse(node, environment)) {
-    return false;
+    return null;
   }
 
-  if (classifyUnsafeDictionary(node, environment) === null) {
-    return false;
+  const value = classifyUnsafeDictionary(node, environment);
+
+  if (value === null) {
+    return null;
   }
 
   let current: ESTree.Node | null = node.parent;
 
   while (current !== null && current.type !== "Program") {
-    if (isTypeNode(current) && classifyUnsafeDictionary(current, environment) !== null) {
-      return false;
+    if (isDictionaryCandidate(current) && classifyUnsafeDictionary(current, environment) !== null) {
+      return null;
     }
 
     current = current.parent;
   }
 
-  return true;
+  return value;
 }
 
 export const noUnsafeDictionaryTypeRule = defineRule({
@@ -143,50 +108,36 @@ export const noUnsafeDictionaryTypeRule = defineRule({
     },
   },
   createOnce(context) {
-    let environment: TypeAliasEnvironment | null = null;
-
     const report = (node: ESTree.Node, value: string) => {
       context.report({ node, messageId: "unsafeDictionary", data: { value } });
     };
 
     const reportIfUnsafe = (node: ESTree.TSType) => {
-      if (environment === null || !shouldReportType(node, environment)) {
-        return;
-      }
-
-      const unsafe = classifyUnsafeDictionary(node, environment);
+      const unsafe = reportedValue(node, typeAliasEnvironment(context.sourceCode));
 
       if (unsafe === null) {
         return;
       }
 
-      report(node, unsafe.unsafeValue);
+      report(node, unsafe);
     };
 
     return {
-      Program(node) {
-        environment = createTypeAliasEnvironment(node, context.sourceCode.visitorKeys);
-      },
-
       TSTypeReference: reportIfUnsafe,
       TSTypeLiteral: reportIfUnsafe,
       TSMappedType: reportIfUnsafe,
       TSIndexSignature(node) {
-        if (
-          environment === null ||
-          node.typeAnnotation === null ||
-          node.parent.type === "TSTypeLiteral"
-        ) {
+        if (node.typeAnnotation === null || node.parent.type === "TSTypeLiteral") {
           return;
         }
 
         const unsafe = classifyUnsafeDictionaryValue(
           node.typeAnnotation.typeAnnotation,
-          environment,
+          typeAliasEnvironment(context.sourceCode),
         );
 
         if (unsafe !== null) {
-          report(node, unsafe.unsafeValue);
+          report(node, unsafe);
         }
       },
     };

@@ -1,3 +1,5 @@
+import { constInitializer, isGlobalIdentifier } from "../shared/scope.ts";
+import { unwrapExpression } from "../shared/expressions.ts";
 import { defineRule } from "@oxlint/plugins";
 import type { ESTree, SourceCode, Variable } from "@oxlint/plugins";
 
@@ -5,7 +7,6 @@ import {
   arrayMethodTarget,
   isKnownArrayExpression,
   resolveArrayBinding,
-  unwrapArrayExpression,
 } from "../shared/array-method.ts";
 
 function enclosingReducer(node: ESTree.Node) {
@@ -20,7 +21,7 @@ function enclosingReducer(node: ESTree.Node) {
       const callback = parent;
       let owner: ESTree.Node | null = callback.parent;
 
-      while (owner !== null && unwrapArrayExpression(owner) === callback) {
+      while (owner !== null && unwrapExpression(owner) === callback) {
         owner = owner.parent;
       }
 
@@ -36,7 +37,7 @@ function enclosingReducer(node: ESTree.Node) {
         (method.name !== "reduce" && method.name !== "reduceRight") ||
         owner.arguments.length > 2 ||
         firstArgument === undefined ||
-        unwrapArrayExpression(firstArgument) !== callback
+        unwrapExpression(firstArgument) !== callback
       ) {
         return null;
       }
@@ -82,32 +83,9 @@ function referencesAccumulator(
     return false;
   }
 
-  for (const definition of variable.defs) {
-    if (
-      definition.type === "Variable" &&
-      definition.node.type === "VariableDeclarator" &&
-      definition.node.id.type === "Identifier" &&
-      definition.node.init !== null &&
-      definition.node.parent.type === "VariableDeclaration" &&
-      definition.node.parent.kind === "const"
-    ) {
-      return referencesAccumulator(sourceCode, definition.node.init, accumulator, visited);
-    }
-  }
+  const init = constInitializer(variable);
 
-  return false;
-}
-
-function isGlobalCopyOwner(sourceCode: SourceCode, node: ESTree.Node, name: string): boolean {
-  node = unwrapArrayExpression(node);
-
-  if (node.type !== "Identifier" || node.name !== name) {
-    return false;
-  }
-
-  const variable = resolveArrayBinding(sourceCode, node);
-
-  return variable === null || variable.defs.length === 0;
+  return init !== null && referencesAccumulator(sourceCode, init, accumulator, visited);
 }
 
 export const noReduceAccumulatorCopyRule = defineRule({
@@ -157,16 +135,16 @@ export const noReduceAccumulatorCopyRule = defineRule({
 
         if (
           method.name === "assign" &&
-          isGlobalCopyOwner(context.sourceCode, method.object, "Object")
+          isGlobalIdentifier(context.sourceCode, unwrapExpression(method.object), "Object")
         ) {
           const target = node.arguments[0];
           copiesAccumulator =
             target !== undefined &&
-            unwrapArrayExpression(target).type === "ObjectExpression" &&
+            unwrapExpression(target).type === "ObjectExpression" &&
             node.arguments.slice(1).some(isAccumulator);
         } else if (
           method.name === "from" &&
-          isGlobalCopyOwner(context.sourceCode, method.object, "Array")
+          isGlobalIdentifier(context.sourceCode, unwrapExpression(method.object), "Array")
         ) {
           const source = node.arguments[0];
           copiesAccumulator = source !== undefined && isAccumulator(source);

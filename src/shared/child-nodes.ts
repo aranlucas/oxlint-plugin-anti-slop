@@ -1,6 +1,6 @@
 import type { ESTree } from "@oxlint/plugins";
 
-type VisitorKeys = Readonly<Record<string, readonly string[]>>;
+export type VisitorKeys = Readonly<Record<string, readonly string[]>>;
 
 type Child = ESTree.Node | (ESTree.Node | null)[] | null | undefined;
 

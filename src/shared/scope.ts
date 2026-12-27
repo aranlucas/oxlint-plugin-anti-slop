@@ -20,3 +20,30 @@ export function resolveVariable(
 
   return null;
 }
+
+export function constInitializer(variable: Variable): ESTree.Expression | null {
+  for (const definition of variable.defs) {
+    if (
+      definition.type === "Variable" &&
+      definition.node.type === "VariableDeclarator" &&
+      definition.node.id.type === "Identifier" &&
+      definition.node.init !== null &&
+      definition.node.parent.type === "VariableDeclaration" &&
+      definition.node.parent.kind === "const"
+    ) {
+      return definition.node.init;
+    }
+  }
+
+  return null;
+}
+
+export function isGlobalIdentifier(sourceCode: SourceCode, node: ESTree.Node, name: string) {
+  if (node.type !== "Identifier" || node.name !== name) {
+    return false;
+  }
+
+  const variable = resolveVariable(sourceCode, node);
+
+  return variable === null || variable.defs.length === 0;
+}

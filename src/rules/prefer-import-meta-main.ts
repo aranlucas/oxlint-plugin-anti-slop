@@ -1,7 +1,7 @@
 import { defineRule } from "@oxlint/plugins";
 import type { ESTree, SourceCode } from "@oxlint/plugins";
 
-import { resolveVariable } from "../shared/scope.ts";
+import { resolveVariable, isGlobalIdentifier } from "../shared/scope.ts";
 
 const equalityOperators = new Set(["===", "!==", "==", "!="]);
 
@@ -95,15 +95,9 @@ function isUrlFunction(
 }
 
 function isProcess(sourceCode: SourceCode, node: ESTree.Expression | ESTree.Super): boolean {
-  if (node.type === "Identifier" && node.name === "process") {
-    const variable = resolveVariable(sourceCode, node);
-
-    if (variable === null || variable.defs.length === 0) {
-      return true;
-    }
-  }
-
-  return isModuleImport(sourceCode, node, "process");
+  return (
+    isGlobalIdentifier(sourceCode, node, "process") || isModuleImport(sourceCode, node, "process")
+  );
 }
 
 function isEntryPath(sourceCode: SourceCode, node: ESTree.Node): boolean {
