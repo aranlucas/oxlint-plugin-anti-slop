@@ -4,6 +4,10 @@ Opinionated [Oxlint](https://oxc.rs/docs/guide/usage/linter/js-plugins) rules th
 
 This fork packages the generic rules from [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop) as a versioned JavaScript dependency. See [UPSTREAM.md](UPSTREAM.md) for provenance and upgrade guidance, and the [pinned upstream README](https://github.com/dmmulroy/anti-slop/blob/13909c9e07590f5a85d93c62712259fe14a883f7/README.md#rules) for inherited rule examples. Local policies are described below.
 
+[Browse the rules](#rule-catalog) · [Configure Oxlint](#configure) · [Review upstream changes](UPSTREAM.md) · [Changelog](CHANGELOG.md)
+
+![A loupe reveals a single crooked tile in a row of plum squares.](docs/images/cover.jpg)
+
 ## Install
 
 ```bash
