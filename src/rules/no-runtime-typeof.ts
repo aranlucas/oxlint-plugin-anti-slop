@@ -2,6 +2,7 @@ import { defineRule } from "@oxlint/plugins";
 
 import type { ESTree } from "@oxlint/plugins";
 
+import { unwrapExpression } from "../shared/expressions.ts";
 import { enclosingFunction } from "../shared/function-contracts.ts";
 
 function isInsideTypeGuard(node: ESTree.Node): boolean {
@@ -9,17 +10,26 @@ function isInsideTypeGuard(node: ESTree.Node): boolean {
 }
 
 function isExistenceProbe(node: ESTree.UnaryExpression): boolean {
-  const parent = node.parent;
+  let operand: ESTree.Node = node;
 
-  if (parent.type !== "BinaryExpression") {
+  while (operand.parent !== null && unwrapExpression(operand.parent) === node) {
+    operand = operand.parent;
+  }
+
+  const parent = operand.parent;
+
+  if (
+    parent?.type !== "BinaryExpression" ||
+    !["===", "!==", "==", "!="].includes(parent.operator)
+  ) {
     return false;
   }
 
-  if (!["===", "!==", "==", "!="].includes(parent.operator)) {
-    return false;
-  }
+  const other = unwrapExpression(parent.left === operand ? parent.right : parent.left);
 
-  const other = parent.left === node ? parent.right : parent.left;
+  if (other.type === "TemplateLiteral") {
+    return other.expressions.length === 0 && other.quasis[0].value.cooked === "undefined";
+  }
 
   return other.type === "Literal" && other.value === "undefined";
 }
