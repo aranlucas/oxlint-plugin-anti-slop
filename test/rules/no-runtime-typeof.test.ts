@@ -13,6 +13,9 @@ tester.run("anti-slop/no-runtime-typeof", noRuntimeTypeofRule, {
     'const isServer = typeof document === "undefined";',
     'const hasStorage = typeof localStorage !== "undefined";',
     'const missing = "undefined" === typeof process;',
+    "const hasWindow = typeof window !== `undefined`;",
+    'const missing = ("undefined" as const) === typeof document;',
+    'const available = (typeof navigator satisfies string) !== "undefined";',
     {
       code: 'function isString(value: unknown): value is string { return typeof value === "string"; }',
       options: allowInTypeGuards,
@@ -29,6 +32,9 @@ tester.run("anti-slop/no-runtime-typeof", noRuntimeTypeofRule, {
   invalid: [
     { code: 'if (typeof input === "string") use(input);', errors: [error] },
     { code: "if (typeof input === undefined) use(input);", errors: [error] },
+    { code: "if (typeof input === `undefined${suffix}`) use(input);", errors: [error] },
+    { code: 'if (typeof input === ("string" as const)) use(input);', errors: [error] },
+    { code: 'if ((typeof input satisfies string) !== "number") use(input);', errors: [error] },
     {
       code: 'function isString(value: unknown): value is string { return typeof value === "string"; }',
       errors: [error],
