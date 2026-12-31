@@ -53,4 +53,5 @@ jobs:
         run: test "$TAG" = "v$(node -p 'require("./package.json").version')"
 
       - name: Publish to npm (trusted publishing)
-        run: npm publish --provenance
+        # The release tag is checked out in detached HEAD state.
+        run: pnpm publish --no-git-checks --provenance
