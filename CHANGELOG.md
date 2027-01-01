@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.5](https://github.com/aranlucas/oxlint-plugin-anti-slop/compare/v0.1.4...v0.1.5) (2027-01-01)
+
+
+### Bug Fixes
+
+* recognize wrapped and template literal typeof availability checks ([#60](https://github.com/aranlucas/oxlint-plugin-anti-slop/issues/60)) ([cb06ea1](https://github.com/aranlucas/oxlint-plugin-anti-slop/commit/cb06ea1baad1778d9ef69725c331b6aa96f57511))
+* scope safety comments to the assertions they justify ([#58](https://github.com/aranlucas/oxlint-plugin-anti-slop/issues/58)) ([d0b2085](https://github.com/aranlucas/oxlint-plugin-anti-slop/commit/d0b2085226f12a7c7c10e660af1340ba90387673))
+* stop false positives on parenthesized, destructured and qualified syntax ([#63](https://github.com/aranlucas/oxlint-plugin-anti-slop/issues/63)) ([5c6b092](https://github.com/aranlucas/oxlint-plugin-anti-slop/commit/5c6b092411ad0db66f05a177a69b9a85a06144a4))
+
 ## [0.1.4](https://github.com/aranlucas/oxlint-plugin-anti-slop/compare/v0.1.3...v0.1.4) (2026-12-25)
 
 
