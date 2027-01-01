@@ -15,6 +15,9 @@ function isBorrowedName(node: ESTree.Node): boolean {
   return (
     parent?.type === "ImportSpecifier" ||
     parent?.type === "ExportSpecifier" ||
+    parent?.type === "TSImportType" ||
+    (parent?.type === "TSQualifiedName" && parent.right === node) ||
+    (parent?.type === "JSXMemberExpression" && parent.property === node) ||
     (parent?.type === "JSXAttribute" && parent.name === node) ||
     (parent?.type === "Property" && !parent.computed && parent.key === node) ||
     (parent?.type === "MemberExpression" && !parent.computed && parent.property === node)

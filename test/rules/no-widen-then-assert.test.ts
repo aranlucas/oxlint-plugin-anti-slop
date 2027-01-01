@@ -15,6 +15,7 @@ tester.run("anti-slop/no-widen-then-assert", noWidenThenAssertRule, {
     "const widened: unknown = {}; function read() { return widened as { id: string }; }",
     "const source = { id: 'first' }; const widened: unknown = source;",
     "declare const input: unknown; const parsed = input as { readonly id: string };",
+    "const { data } = new MessageEvent('message'); const widened: unknown = data; const parsed = widened as { id: string };",
   ],
   invalid: [
     {

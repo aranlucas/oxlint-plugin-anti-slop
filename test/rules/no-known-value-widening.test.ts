@@ -36,6 +36,9 @@ tester.run("anti-slop/no-known-value-widening", noKnownValueWideningRule, {
     `${prelude} type Index<Key extends PropertyKey, Value> = Record<Key, Value>; const commands: Index<'start', Command> = { start: startCommand };`,
     "function isString(value: unknown): value is string { return true; } declare const input: unknown; isString(input);",
     "function isString(value: unknown): value is string { return true; } declare function readInput(): unknown; isString(readInput());",
+    "function isUser(value: unknown): value is User { return true; } function read(): { payload: unknown } { return input; } const { payload } = read(); isUser(payload);",
+    "const { body } = new Response(); const value: unknown = body;",
+    "const [first] = [readInput()]; const value: unknown = first;",
   ],
   invalid: [
     {
