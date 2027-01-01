@@ -28,6 +28,8 @@ tester.run("anti-slop/no-shape-in-symbol-names", noForbiddenTermInSymbolNamesRul
     { code: "type PayloadShape = { id: string };", errors: [error] },
     { code: "type Payload = { shape: string };", errors: [error] },
     { code: "type Id = Shape.Id;", errors: [error] },
+    { code: "declare namespace Geometry.Shape { type Id = string; }", errors: [error] },
+    { code: "declare namespace Geometry.Shape.Icon { type Id = string; }", errors: [error] },
     { code: "const icon = <Shape.Icon />;", errors: [error] },
     {
       code: "declare const owner: External; const shape = 'field'; const value = owner[shape];",
