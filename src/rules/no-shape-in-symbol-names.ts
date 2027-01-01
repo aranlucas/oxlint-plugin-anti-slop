@@ -9,12 +9,28 @@ function containsForbiddenSymbolName(name: string): boolean {
   return name.toLowerCase().includes(FORBIDDEN_SYMBOL_NAME);
 }
 
+// `namespace Geometry.Shape {}` declares its dotted name instead of referring to one.
+function isNamespaceDeclarationName(name: ESTree.TSQualifiedName): boolean {
+  let current: ESTree.Node = name;
+
+  while (current.parent?.type === "TSQualifiedName") {
+    current = current.parent;
+  }
+
+  return current.parent?.type === "TSModuleDeclaration";
+}
+
 function isBorrowedName(node: ESTree.Node): boolean {
   const parent = node.parent;
 
   return (
     parent?.type === "ImportSpecifier" ||
     parent?.type === "ExportSpecifier" ||
+    parent?.type === "TSImportType" ||
+    (parent?.type === "TSQualifiedName" &&
+      parent.right === node &&
+      !isNamespaceDeclarationName(parent)) ||
+    (parent?.type === "JSXMemberExpression" && parent.property === node) ||
     (parent?.type === "JSXAttribute" && parent.name === node) ||
     (parent?.type === "Property" && !parent.computed && parent.key === node) ||
     (parent?.type === "MemberExpression" && !parent.computed && parent.property === node)

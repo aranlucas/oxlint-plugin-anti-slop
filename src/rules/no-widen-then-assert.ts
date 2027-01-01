@@ -201,9 +201,14 @@ function isDefinitelyNarrowerRecordType(type: ESTree.TSType, sourceCode: SourceC
   );
 }
 
+// A destructured binding holds part of its initializer, so the initializer is not its evidence.
 function variableDeclarator(variable: Variable): ESTree.VariableDeclarator | null {
   for (const definition of variable.defs) {
-    if (definition.type === "Variable" && definition.node.type === "VariableDeclarator") {
+    if (
+      definition.type === "Variable" &&
+      definition.node.type === "VariableDeclarator" &&
+      definition.node.id.type === "Identifier"
+    ) {
       return definition.node;
     }
   }

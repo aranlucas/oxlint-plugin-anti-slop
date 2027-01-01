@@ -1,6 +1,6 @@
 import { defineRule } from "@oxlint/plugins";
 
-import type { Context, ESTree, SourceCode } from "@oxlint/plugins";
+import type { Context, ESTree, SourceCode, Token } from "@oxlint/plugins";
 
 import { isConstAssertion, type TypeAssertionExpression } from "../shared/type-assertions.ts";
 
@@ -40,9 +40,29 @@ function hasSafetyJustificationBefore(
   assertion: TypeAssertionExpression,
   pattern: RegExp,
 ): boolean {
-  return sourceCode
-    .getCommentsBefore(owner)
-    .some((comment) => comment.range[1] <= assertion.range[0] && pattern.test(comment.value));
+  const hasJustification = (target: ESTree.Node | Token) =>
+    sourceCode
+      .getCommentsBefore(target)
+      .some((comment) => comment.range[1] <= assertion.range[0] && pattern.test(comment.value));
+
+  if (hasJustification(owner)) {
+    return true;
+  }
+
+  // Oxlint omits parentheses from the AST, so a comment before them precedes no node.
+  let before = sourceCode.getTokenBefore(owner);
+  let after = sourceCode.getTokenAfter(owner);
+
+  while (before?.value === "(" && after?.value === ")") {
+    if (hasJustification(before)) {
+      return true;
+    }
+
+    before = sourceCode.getTokenBefore(before);
+    after = sourceCode.getTokenAfter(after);
+  }
+
+  return false;
 }
 
 function hasSafetyComment(

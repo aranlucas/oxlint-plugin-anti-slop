@@ -37,10 +37,13 @@ function valueDefinition(variable: Variable) {
   return definitions.length === 1 ? definitions[0] : undefined;
 }
 
+// A destructured binding holds part of its initializer, so the initializer is not its evidence.
 function variableDeclarator(variable: Variable): ESTree.VariableDeclarator | null {
   const definition = valueDefinition(variable);
 
-  return definition?.type === "Variable" && definition.node.type === "VariableDeclarator"
+  return definition?.type === "Variable" &&
+    definition.node.type === "VariableDeclarator" &&
+    definition.node.id.type === "Identifier"
     ? definition.node
     : null;
 }
